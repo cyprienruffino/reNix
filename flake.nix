@@ -22,7 +22,18 @@
   outputs = { self, nixpkgs, ... }@inputs: {
     lib = import ./lib { inherit (nixpkgs) lib; inherit inputs; };
 
-    packages.aarch64-linux = self.lib.packagesFor nixpkgs.legacyPackages.aarch64-linux;
+    packages = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system:
+      let pkgs = nixpkgs.legacyPackages.${system}; in
+      { deploy = pkgs.callPackage ./deploy { }; }
+      // nixpkgs.lib.optionalAttrs (system == "aarch64-linux") (self.lib.packagesFor pkgs));
+
+    # nix run github:cyprienruffino/reNix#deploy -- --host root@TABLET
+    apps = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system: {
+      deploy = {
+        type = "app";
+        program = "${self.packages.${system}.deploy}/bin/renix-deploy";
+      };
+    });
 
     # Everything in modules/, for a tablet's home-manager configuration
     homeModules.default = {

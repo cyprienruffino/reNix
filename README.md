@@ -5,8 +5,8 @@ reMarkable Paper Pro and Paper Pro Move. Declare what your tablet runs (apps,
 xovi extensions, tools), then install, remove and roll back from the tablet
 itself, or build on a PC and push.
 
-Status: early. The installer works. Modules for AppLoad apps and xovi are
-next. See [docs/design.md](docs/design.md).
+Status: early. The installer, our apps, reTerm and xovi extensions work.
+See [docs/design.md](docs/design.md).
 
 ## Installing
 
@@ -61,6 +61,47 @@ An app folder you installed by hand is moved aside to
 name. It's never deleted, since some apps keep their settings inside it, but
 it isn't put back either if you later roll back past that switch. Apps' data
 elsewhere (`~/.local/share/<app>`...) is never touched.
+
+### reTerm
+
+```nix
+programs.reterm = {
+  enable = true;
+  settings = { keymap = "auto"; auto-refresh = 1024; };  # its config.toml
+};
+```
+
+Without `settings`, reTerm writes its own default config on its first start.
+
+### xovi extensions
+
+```nix
+remarkable.xovi.extensions.rm-sdk.enable = true;      # one of reNix's
+remarkable.xovi.extensions.other.package = myExt;     # $out/other.so
+```
+
+Each extension is linked into `~/xovi/extensions.d/<name>.so`. xovi loads
+extensions when xochitl starts, so after a switch that changes one, run
+`~/xovi/start`. That restarts xochitl and closes what's open, which is why
+reNix never does it for you. `reNix.lib`'s `mkXoviExtension` builds an
+extension against the tablet's Qt version.
+
+xovi itself and AppLoad are still installed the usual way, by hand or with
+Vellum. reNix only adds to them, for now.
+
+### Deploying from a PC
+
+A PC can build a tablet's configuration and push it, so the tablet compiles
+nothing:
+
+```sh
+nix run github:cyprienruffino/reNix#deploy -- --host root@10.11.99.1 --config .
+```
+
+The PC builds for aarch64, natively or under QEMU
+(`boot.binfmt.emulatedSystems = [ "aarch64-linux" ];` on NixOS). Builds are
+the same either way, so what the PC pushes is exactly what the tablet would
+have built from the same config.
 
 ### Your config
 
