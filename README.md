@@ -43,6 +43,27 @@ home-manager switch
 home-manager generations   # and roll back to an earlier one if needed
 ```
 
+### AppLoad apps
+
+```nix
+remarkable.appload.apps.dice.enable = true;          # one of reNix's apps
+remarkable.appload.apps.myapp.package = myPackage;   # any app folder
+```
+
+Each app is linked into `~/xovi/exthome/appload/<name>`. Tap Reload in
+AppLoad's menu after a switch. reNix's apps: `dice`, `rechords`,
+`rescoreable` and `recrossable`, built from their latest sources by
+`reNix.lib.mkAppLoadApp`, which also packages any AppLoad app built with
+CMake the same way.
+
+An app folder you installed by hand is moved aside to
+`~/.local/state/renix/replaced/` the first time reNix installs one of the same
+name. It's never deleted, since some apps keep their settings inside it, but
+it isn't put back either if you later roll back past that switch. Apps' data
+elsewhere (`~/.local/share/<app>`...) is never touched.
+
+### Your config
+
 Your config is yours: a flake with reNix as an input, split into modules
 like any home-manager configuration. It can be a plain folder on the tablet,
 or a git repo you also build from a PC (aarch64, natively or under QEMU) and

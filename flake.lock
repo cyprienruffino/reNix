@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "dice": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797685689,
+        "narHash": "sha256-oQQ0lTbVbTK3V7qyOXfCznzI5INoaIxyBZKGY3kVV00=",
+        "owner": "cyprienruffino",
+        "repo": "remarkable-dice",
+        "rev": "5e0f34f6116c64492d32ca925696ea5edb1bae54",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cyprienruffino",
+        "repo": "remarkable-dice",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1797616968,
@@ -16,9 +32,115 @@
         "type": "github"
       }
     },
+    "nixpkgs-qt": {
+      "locked": {
+        "lastModified": 1782847189,
+        "narHash": "sha256-twXPFqFsrrY5r28Zh7Homgcp2gUMBgQ6WDS98Q/3xFI=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "b6018f87da91d19d0ab4cf979885689b469cdd41",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-25.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1778003029,
+        "narHash": "sha256-q/nkKLDtHIyLjZpKhWk3cSK5IYsFqtMd6UtXF3ddjgA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "0c88e1f2bdb93d5999019e99cb0e61e1fe2af4c5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-25.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "rechords": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797682143,
+        "narHash": "sha256-sXCfBjd/d0GJIIOzSmFLcVXKzAuXC17VNQsfGb1Qt+A=",
+        "owner": "cyprienruffino",
+        "repo": "reChords",
+        "rev": "c986afa8e6d23d40adb0b2b362ebc2ad8a27866b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cyprienruffino",
+        "repo": "reChords",
+        "type": "github"
+      }
+    },
+    "recrossable": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797678493,
+        "narHash": "sha256-shfFxacwdRkA2d4SpEo3YlTLOPNhfWFqRULht8zCGvY=",
+        "owner": "cyprienruffino",
+        "repo": "recrossable",
+        "rev": "5e8f10edb02502fe439096ef4f26452ba769e33d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cyprienruffino",
+        "repo": "recrossable",
+        "type": "github"
+      }
+    },
+    "rescoreable": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797680974,
+        "narHash": "sha256-7a2cV9H/cALSOJPqT13iRoDi056df/acZlGooicPVCM=",
+        "ref": "refs/heads/main",
+        "rev": "bc128e65b19db0e8df2dc74167f285db36726156",
+        "revCount": 84,
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/cyprienruffino/reScoreable"
+      },
+      "original": {
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/cyprienruffino/reScoreable"
+      }
+    },
+    "reterm": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_2"
+      },
+      "locked": {
+        "lastModified": 1797681941,
+        "narHash": "sha256-rccw4fNkufz8UElWdWMNZS2HkprMsEP3odYuYUR4GGo=",
+        "owner": "cyprienruffino",
+        "repo": "reTerm",
+        "rev": "a186396fcaab88bd496c13d85e7ab30f73dbec3c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cyprienruffino",
+        "repo": "reTerm",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "dice": "dice",
+        "nixpkgs": "nixpkgs",
+        "nixpkgs-qt": "nixpkgs-qt",
+        "rechords": "rechords",
+        "recrossable": "recrossable",
+        "rescoreable": "rescoreable",
+        "reterm": "reterm"
       }
     }
   },

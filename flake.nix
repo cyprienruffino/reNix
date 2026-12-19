@@ -1,13 +1,34 @@
 {
   description = "Nix and home-manager on the reMarkable Paper Pro family";
 
-  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
 
-  outputs = { self, nixpkgs, ... }: {
-    lib = import ./lib { inherit (nixpkgs) lib; };
+    # The tablet's own Qt version (reMarkable OS 3.29: Qt 6.10), for what must
+    # match it: rcc's resources, the headers of code loaded into xochitl.
+    # Follow the tablet's Qt when an OS update changes it.
+    nixpkgs-qt.url = "github:nixos/nixpkgs/nixos-25.11";
+
+    # Our apps' sources, packaged in packages/
+    dice = { url = "github:cyprienruffino/remarkable-dice"; flake = false; };
+    rechords = { url = "github:cyprienruffino/reChords"; flake = false; };
+    # Verovio is a git submodule
+    rescoreable = { url = "git+https://github.com/cyprienruffino/reScoreable?submodules=1"; flake = false; };
+    recrossable = { url = "github:cyprienruffino/recrossable"; flake = false; };
+    # reTerm builds with its own flake, at its own nixpkgs (zig, ghostty)
+    reterm.url = "github:cyprienruffino/reTerm";
+  };
+
+  outputs = { self, nixpkgs, ... }@inputs: {
+    lib = import ./lib { inherit (nixpkgs) lib; inherit inputs; };
+
+    packages.aarch64-linux = self.lib.packagesFor nixpkgs.legacyPackages.aarch64-linux;
 
     # Everything in modules/, for a tablet's home-manager configuration
-    homeModules.default = ./modules;
+    homeModules.default = {
+      imports = [ ./modules ];
+      _module.args.renix = self;
+    };
 
     templates = {
       tablet = {

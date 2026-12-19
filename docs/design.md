@@ -198,6 +198,31 @@ Found along the way:
 - Then reTerm, with `programs.reterm.settings`.
 - Then rm-sdk, moved here from cyps-remarkable-tools.
 
+Decisions so far:
+
+- **Our apps are packaged in reNix's `packages/`.** Each app's source is a
+  flake input (`flake = false`), so the app repos stay untouched and don't
+  depend on reNix before it's published. Per-app flakes using
+  `reNix.lib.mkAppLoadApp` can come later.
+- **`rcc` comes from `nixpkgs-qt`** (nixos-25.11, Qt 6.10.2), matching the
+  tablet's Qt 6.10.3.
+- **reScoreable's backend uses Qt.** It gets its own, from nixpkgs, instead
+  of linking against the tablet's. reChords showed a Nix-linked backend runs
+  fine under xochitl.
+- **reTerm keeps its own flake** and its own nixpkgs pin, for zig and
+  ghostty. Its `packages.aarch64-linux.reterm` is a native build, the same
+  on the tablet and under QEMU.
+- **Taking over hand-installed apps.** An app folder installed by hand is
+  moved aside to `~/.local/state/renix/replaced/`, never deleted. A rollback
+  past that point leaves the app uninstalled; it doesn't restore the
+  hand-installed copy.
+
+Tested on the Move:
+
+- Dice installed through `remarkable.appload.apps.dice.enable`, built
+  natively on the tablet in 2 min. It opens with its data intact.
+- Rolling back one generation removes it; switching again brings it back.
+
 ### Phase 3: Vellum packages
 
 - The importer first.
