@@ -4,7 +4,7 @@ Nix and home-manager on the reMarkable Paper Pro family. Install, remove
 and roll back apps, xovi extensions and tools from the tablet itself, from
 reTerm, with no PC needed after the first setup.
 
-Status: design. Phase 0 (feasibility) is done; Phase 1 (the installer) is next.
+Status: Phase 0 (feasibility) and Phase 1 (the installer) are done; Phase 2 (modules and our apps) is next.
 
 ## Goals
 

@@ -51,6 +51,20 @@ rootfs_close() {
     fi
 }
 
+# Whether /nix and its enabled boot unit are on the real root filesystem.
+# Checked through a bind mount of / rather than through /etc: the overlay
+# can keep showing a file removed beneath it until the next reboot.
+setup_in_place() {
+    dir=$(mktemp -d /tmp/renix-check.XXXXXX)
+    mount --bind / "$dir" || { rmdir "$dir"; return 1; }
+    found=1
+    [ -d "$dir/nix" ] && [ -f "$dir/etc/systemd/system/$UNIT" ] \
+        && [ -L "$dir/etc/systemd/system/local-fs.target.wants/$UNIT" ] && found=0
+    umount "$dir"
+    rmdir "$dir"
+    return $found
+}
+
 nix_mounted() {
     grep -q ' /nix ' /proc/mounts
 }

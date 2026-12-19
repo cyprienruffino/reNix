@@ -47,8 +47,7 @@ mkdir -p "$STORE_DIR"
 
 # 2. The mountpoint and its boot unit, on the root filesystem: lost at each
 #    OS update, restored by re-running this
-if [ -d /nix ] && [ -f "/etc/systemd/system/$UNIT" ] \
-    && [ -L "/etc/systemd/system/local-fs.target.wants/$UNIT" ]; then
+if setup_in_place; then
     log "/nix and its boot unit are in place"
 else
     log "Creating /nix and its boot unit on the root filesystem"
@@ -81,15 +80,12 @@ else
     mount --bind "$STORE_DIR" /nix
 fi
 
-# 3. Nix itself, single-user as root (no daemon, no nixbld build users)
-mkdir -p /home/root/.config/nix
-if [ ! -e /home/root/.config/nix/nix.conf ]; then
-    # home-manager takes this file over on its first switch (modules/base)
-    cat > /home/root/.config/nix/nix.conf <<EOF
-build-users-group =
-experimental-features = nix-command flakes
-EOF
-fi
+# 3. Nix itself, single-user as root (no daemon, no nixbld build users).
+#    Its settings come from the environment until home-manager writes
+#    ~/.config/nix/nix.conf (modules/base), so there's no file in its way.
+NIX_SETTINGS='build-users-group =
+experimental-features = nix-command flakes'
+export NIX_CONFIG="$NIX_SETTINGS"
 
 if [ -x /home/root/.nix-profile/bin/nix ] || [ -x /nix/var/nix/profiles/default/bin/nix ]; then
     log "Nix is installed"
@@ -122,6 +118,11 @@ EOF
 . /home/root/.nix-profile/etc/profile.d/nix.sh
 
 if [ "$HOME_MANAGER" = 0 ]; then
+    # Without home-manager, the settings need a file of their own
+    if [ ! -e /home/root/.config/nix/nix.conf ]; then
+        mkdir -p /home/root/.config/nix
+        printf '%s\n' "$NIX_SETTINGS" > /home/root/.config/nix/nix.conf
+    fi
     log "Done: Nix $(nix --version | cut -d' ' -f3) is installed"
     exit 0
 fi

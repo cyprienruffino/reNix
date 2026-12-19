@@ -32,7 +32,11 @@ fi
 
 if nix_mounted; then
     log "Unmounting /nix"
-    umount /nix || die "/nix is busy: close the programs using it, then retry"
+    if ! umount /nix 2>/dev/null; then
+        users=$(grep -l ' /nix/' /proc/[0-9]*/maps 2>/dev/null | cut -d/ -f3 \
+            | while read -r pid; do cat "/proc/$pid/comm" 2>/dev/null; done | sort -u | xargs)
+        die "/nix is in use${users:+ by: $users}. Close them (for xochitl: ~/xovi/start), then retry"
+    fi
 fi
 
 log "Removing /nix and its boot unit from the root filesystem"
