@@ -1,0 +1,220 @@
+# reNix: design
+
+Nix and home-manager on the reMarkable Paper Pro family. Install, remove
+and roll back apps, xovi extensions and tools from the tablet itself, from
+reTerm, with no PC needed after the first setup.
+
+Status: design. Phase 0 (feasibility) is done; Phase 1 (the installer) is next.
+
+## Goals
+
+- Manage the tablet's software declaratively: AppLoad apps, xovi and its
+  extensions, reTerm, command-line tools. That covers installing, upgrading,
+  removing and rolling back.
+- Work entirely on the tablet once bootstrapped, toolchain included. A PC
+  is optional, to build faster and push.
+- Survive reboots without help, and OS updates with one re-run of the
+  installer.
+- Reuse Vellum's packages without hand-porting or re-maintaining them.
+- Touch reMarkable's own system as little as possible.
+
+Not goals, for now:
+
+- Package repositories and indexes.
+- A graphical manager.
+- The rM1 and rM2.
+
+## The tablet's constraints
+
+- **The root filesystem `/` is read-only.** `/etc` and `/var` are overlays on
+  a tmpfs, reset at every reboot.
+- **OS updates replace the root partition.** They write the other one of the
+  A/B pair.
+- **`/home` (~45 GB) is the only persistent, writable place.** Updates don't
+  touch it.
+- **The hardware is 4 Cortex-A53 cores and 2 GB of RAM.** Kernel 6.12, with
+  user and mount namespaces.
+- **xochitl, the reMarkable interface, loads xovi through `LD_PRELOAD`.**
+  `~/xovi/start` sets that up in a tmpfs drop-in and restarts xochitl, by
+  hand after each reboot. That's deliberate: an extension broken by an
+  update can't cause a boot loop.
+
+## Architecture
+
+### On the tablet
+
+- **The store** lives in `/home/root/nix`, bind-mounted on `/nix`.
+  - The mountpoint `/nix` is the only change to the root partition. It's
+    created by remounting `/` read-write, the technique Vellum's
+    `mount-rw` uses.
+  - A systemd mount unit in the real `/etc`, under the overlay, mounts it
+    at boot.
+  - An OS update loses both. Re-running the installer restores them.
+- **Nix runs single-user, as root, with no daemon.** It comes from the
+  official release tarball for aarch64-linux, which brings its own glibc and
+  CA certificates.
+- **home-manager manages the configuration.** `HOME` is `/home/root`, and
+  everything we place lives under it: `~/xovi/extensions.d`,
+  `~/xovi/exthome/appload/<id>`, `~/.config/...`.
+  - Generations give rollback.
+  - Activation scripts run the packages' hooks.
+
+### Two kinds of repo
+
+- **reNix** (this repo, shared) holds what makes Nix work on a reMarkable:
+  - the installer;
+  - the home-manager modules;
+  - the library functions, the Vellum compatibility layer included;
+  - our own packages;
+  - a template for user configs.
+- **A user's config** holds what they install and how it's configured: a
+  flake with `homeConfigurations."root@<tablet>"`, and reNix, home-manager
+  and nixpkgs as inputs. It's split into folders like any home-manager
+  config: `home/` for what every tablet shares, `hosts/<tablet>/` for each
+  tablet's own.
+  - It can be a git repo, or a plain folder on the tablet. That's the
+    user's choice.
+  - `nix flake init -t github:cyprienruffino/reNix` creates the skeleton.
+
+### reNix's layout
+
+```
+reNix/
+├─ flake.nix              thin: wires outputs from the folders below
+├─ installer/             install.sh, uninstall.sh (the only non-Nix code)
+├─ lib/
+│  ├─ import-dir.nix
+│  ├─ appload-app.nix     mkAppLoadApp
+│  ├─ xovi-extension.nix  mkXoviExtension
+│  └─ vellum/             the VELBUILD importer, hook translation, shims
+├─ modules/               home-manager modules, one folder each
+│  ├─ nix-mount/          checks /nix, warns after an OS update
+│  ├─ xovi/               xovi and extensions.d
+│  ├─ appload/            remarkable.appload.apps.<id>
+│  ├─ reterm/             programs.reterm.settings
+│  └─ vellum/             imported Vellum packages
+├─ packages/              our own packages, and an overlay
+├─ templates/tablet/      the user-config skeleton
+└─ docs/
+```
+
+Every folder is a `default.nix` gathering its siblings. No file does
+everything.
+
+### Kinds of package
+
+| Kind | Examples | Built against |
+| --- | --- | --- |
+| Standalone programs | CLI tools, reTerm, app backends | Nix's libraries, normally |
+| AppLoad QML apps | Dice, reChords | QML and `resources.rcc` run in xochitl's Qt; the backend is standalone |
+| Code loaded into xochitl | xovi, AppLoad, rm-sdk | the tablet's glibc (its dynamic linker), Qt headers of the tablet's version (6.10) |
+
+The third kind doesn't use Nix's libraries.
+`mkXoviExtension` links against the tablet's dynamic linker and leaves Qt
+symbols for xochitl to resolve. It uses a nixpkgs pinned to Qt 6.10 for
+the headers, separate from the main nixpkgs. That's the approach of
+cyps-remarkable-tools' rm-sdk build today.
+
+### Builds
+
+- **Everything is a native aarch64-linux derivation.** The PC builds under
+  QEMU (`boot.binfmt.emulatedSystems`), the tablet natively. Store paths
+  are identical, so builds from either place mix freely.
+- **The toolchain on the tablet** is nixpkgs' native GCC, CMake, Ninja and
+  Qt tools, from cache.nixos.org.
+- **On the tablet:** `home-manager switch --flake <config>#root@<tablet>`.
+- **From the PC:** a `deploy` helper builds the same configuration, runs
+  `nix copy --to ssh://root@<tablet>`, and activates it over SSH.
+
+### Vellum packages
+
+- A VELBUILD is an APKBUILD plus hook functions (`postinstall`,
+  `predeinstall`, `postosupgrade`...). Their `package()` mostly downloads
+  upstream releases and copies them under `/home/root`.
+- `lib/vellum` runs `package()` in a derivation, with `$pkgdir` set to the
+  output.
+- It turns the hooks into home-manager activation steps.
+- It shims Vellum's helpers (`mount-rw`, `mount-restore`).
+- Prebuilt binaries skip Nix's fixup: no patchelf, no stripping.
+- vellum-dev/vellum is a flake input: updating every imported package is
+  one input bump.
+- Packages whose hooks do something unusual get hand-written overrides.
+- Vellum's recipes are MIT-licensed; reNix credits them.
+
+### After a reboot, after an OS update
+
+- **After a reboot:** the mount unit mounts `/nix`. Everything else is in
+  `/home`. xovi is still started by hand (`~/xovi/start`), or by tripletap
+  once that's a module.
+- **After an OS update:** `/nix` and its unit are gone. Re-run the installer
+  over SSH. It's idempotent and finds the store already there. reTerm needs
+  xovi, so this step can't run from it.
+
+## Phases
+
+### Phase 0: feasibility (by hand, on the Move)
+
+1. Create `/nix` and bind-mount `/home/root/nix` onto it. Install the 2.36.1
+   tarball single-user. Run `nix run nixpkgs#hello` from the cache.
+2. Measure the time and peak RAM of evaluating nixpkgs, and of a minimal
+   home-manager switch.
+3. Check that AppLoad accepts a symlinked app folder, and xovi a symlinked
+   `.so`. If not, the modules copy the files.
+4. Check that a backend with Nix dependencies works when AppLoad starts it
+   from xochitl, which passes on xovi's `LD_PRELOAD`.
+5. Test `nix copy` from the PC, with a build under QEMU.
+
+Results on the Move (OS 3.29.1, 2026-12-19). All five checks pass:
+
+| Check | Result |
+| --- | --- |
+| 1. Install | The tarball installs single-user as root once `~/.config/nix/nix.conf` has `build-users-group =` (no `nixbld` users). `nix run nixpkgs#hello` works from the cache. |
+| 2. Evaluation | `hello`: 1.5 s, 128 MB peak. `qt6.qtbase`: 10 s, 237 MB. First home-manager switch: 293 s, 644 MB (downloads included). Later switches: 14 s, 394 MB. |
+| 3. Symlinks | AppLoad lists and runs an app whose folder is a symlink into the store. xovi loads an extension `.so` symlinked into the store. home-manager's links work. |
+| 4. Nix-linked backend | reChords, built natively on the tablet against Nix's glibc 2.42 (tests included, 175 s), runs under xochitl and xovi's preload: its backend reads the pen and recognises notes. |
+| 5. `nix copy` from the PC | Built under QEMU on the laptop (137 s), then `nix copy --to "ssh://root@<tablet>?remote-program=/home/root/.nix-profile/bin/nix-store"` sent only the missing path (2 s). The tablet, building the same flake, found it already there: same store path, nothing compiled (6 s). |
+
+Found along the way:
+
+- **No systemd user manager** runs on the tablet. Modules must not rely on
+  home-manager's user services.
+- **Qt versions differ.** nixpkgs 26.05 has Qt 6.12; the tablet has 6.10.
+  `rcc` output must suit 6.10: Phase 0 forced zlib compression. In-process
+  code needs the pinned Qt 6.10 headers.
+- **The store** took 2.7 GB after these tests.
+
+### Phase 1: the installer
+
+- It creates `/nix` and the boot unit.
+- It installs Nix and writes `nix.conf` (flakes, single-user).
+- It bootstraps home-manager with a starter config.
+- It can be re-run safely, and has an uninstall path.
+
+### Phase 2: modules and our apps
+
+- `mkAppLoadApp` and the `appload` module, with Dice first: install, open,
+  remove, roll back. Its data in `~/.local/share` is never touched.
+- Then reChords, reScoreable and reCrossable.
+- Then reTerm, with `programs.reterm.settings`.
+- Then rm-sdk, moved here from cyps-remarkable-tools.
+
+### Phase 3: Vellum packages
+
+- The importer first.
+- Then qt-resource-rebuilder, AppLoad, xovi and extensions.
+- The hand-installed xovi is migrated last: a broken xovi takes xochitl down
+  with it.
+
+### Phase 4: daily use
+
+- Switching from reTerm, and deploying from the PC.
+- The user-config template.
+- Docs.
+- Later, a binary cache for our packages.
+
+## Open questions
+
+- The pinned Qt 6.10 nixpkgs for in-process code, and how to follow the
+  tablet's Qt when an OS update changes it.
+- Moving the rest of cyps-remarkable-tools' packaging here. That repo is a
+  catch-all to be streamlined later.
