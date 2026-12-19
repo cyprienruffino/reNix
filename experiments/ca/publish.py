@@ -6,18 +6,12 @@
 import base64, hashlib, json, os, subprocess, sys
 import nacl.signing
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from capath import ca_path, nix32
+from capath import make_ca, nix32
 
 cache, key_file, path, resolved_drv = sys.argv[1:5]
-base = os.path.basename(path)
-nar = subprocess.run(["nix-store", "--dump", path], check=True, capture_output=True).stdout
-if base.split("-")[0].encode() in nar:
-    sys.exit(f"{path} refers to itself: not supported yet")
-refs = subprocess.run(["nix-store", "-q", "--references", path], check=True, capture_output=True, text=True).stdout.split()
-name = base.split("-", 1)[1]
-nar_hash = hashlib.sha256(nar).digest()
-out = ca_path(nar_hash, name, refs)
+out, nar, refs, ca_hash = make_ca(path)
 out_base = os.path.basename(out)
+nar_hash = hashlib.sha256(nar).digest()
 
 os.makedirs(f"{cache}/nar", exist_ok=True)
 with open(f"{cache}/nix-cache-info", "w") as f:
@@ -29,7 +23,7 @@ with open(f"{cache}/{out_base.split('-')[0]}.narinfo", "w") as f:
     f.write(f"StorePath: {out}\nURL: {nar_file}\nCompression: none\n"
             f"NarHash: sha256:{nix32(nar_hash)}\nNarSize: {len(nar)}\n"
             f"References: {' '.join(sorted(os.path.basename(r) for r in refs))}\n"
-            f"CA: fixed:r:sha256:{nix32(nar_hash)}\n")
+            f"CA: fixed:r:sha256:{nix32(ca_hash)}\n")
 
 # The realisation: what's signed is its JSON without signatures (nlohmann's
 # compact dump, keys sorted)

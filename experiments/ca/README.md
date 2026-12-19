@@ -62,11 +62,16 @@ Answer, for reChords (2026-12-19): **yes**.
   derivations itself; `nix eval --read-only` still computes their paths, and
   nothing here needed the daemon to build one.
 
+- **Self-references** (an output containing its own path) are supported by
+  `capath.py`: the hash is taken over the NAR with its own hash zeroed, then
+  `|<offset>` for each occurrence, and the path type ends in `:self`. Nix 2.34
+  doesn't append the offsets (its RewritingSink never records them), 2.36
+  does, so **the two give different CA paths** for such outputs. Checked
+  against Nix 2.36's `make-content-addressed` on the Pro (libunistring): same
+  path. Not yet tested end to end with a substitution.
+
 ## Still open
 
-- Packages whose output refers to itself (self-references): the CA path is
-  then computed modulo the self-hash, and the cross output's self-references
-  must be rewritten. reChords has none.
 - Packages whose inputs are content-addressed too: resolving then needs their
   realisations.
 - Checking it on bigger packages (reScoreable, reTerm), then turning it into
