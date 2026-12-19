@@ -140,7 +140,24 @@
         "rechords": "rechords",
         "recrossable": "recrossable",
         "rescoreable": "rescoreable",
-        "reterm": "reterm"
+        "reterm": "reterm",
+        "vellum": "vellum"
+      }
+    },
+    "vellum": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797610132,
+        "narHash": "sha256-MLk6pDks3zPgJVLxWeNLmaDykJxNaSBVB2F7sX+rZBo=",
+        "owner": "vellum-dev",
+        "repo": "vellum",
+        "rev": "18c5af0fabec682d4707ac908c0f5278620688bc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "vellum-dev",
+        "repo": "vellum",
+        "type": "github"
       }
     }
   },

@@ -17,6 +17,10 @@
     recrossable = { url = "github:cyprienruffino/recrossable"; flake = false; };
     # reTerm builds with its own flake, at its own nixpkgs (zig, ghostty)
     reterm.url = "github:cyprienruffino/reTerm";
+
+    # Vellum's package recipes (VELBUILDs), imported by lib/vellum through
+    # vellum/index.json: regenerate it with vellum/import.sh when bumping this
+    vellum = { url = "github:vellum-dev/vellum"; flake = false; };
   };
 
   outputs = { self, nixpkgs, ... }@inputs: {
@@ -26,6 +30,9 @@
       let pkgs = nixpkgs.legacyPackages.${system}; in
       { deploy = pkgs.callPackage ./deploy { }; }
       // nixpkgs.lib.optionalAttrs (system == "aarch64-linux") (self.lib.packagesFor pkgs));
+
+    # Vellum's packages, built from their VELBUILDs: legacyPackages.aarch64-linux.vellum.<name>
+    legacyPackages.aarch64-linux.vellum = self.lib.vellumPackagesFor nixpkgs.legacyPackages.aarch64-linux;
 
     # nix run github:cyprienruffino/reNix#deploy -- --host root@TABLET
     apps = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system: {

@@ -7,4 +7,12 @@
 
   # packagesFor pkgs: reNix's packages (packages/), built with pkgs
   packagesFor = pkgs: import ../packages { inherit lib pkgs inputs; };
+
+  # vellumPackagesFor pkgs: Vellum's packages and subpackages, by name,
+  # built from their VELBUILDs (lib/vellum)
+  vellumPackagesFor = pkgs: import ./vellum {
+    inherit lib pkgs;
+    inherit (inputs) vellum;
+    index = lib.importJSON ../vellum/index.json;
+  };
 }
