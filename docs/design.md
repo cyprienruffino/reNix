@@ -126,6 +126,42 @@ cyps-remarkable-tools' rm-sdk build today.
 - **From the PC:** a `deploy` helper builds the same configuration, runs
   `nix copy --to ssh://root@<tablet>`, and activates it over SSH.
 
+### Fast builds from the PC: content-addressed derivations (planned)
+
+QEMU is slow for big packages (Verovio: about 2 hours on the laptop), and
+an ordinary cross build has different store paths from the native one, so
+the tablet would rebuild it. The chosen way out, proven on reChords
+(`experiments/ca`):
+
+- **Our heavy packages are content-addressed** (`__contentAddressed`): a
+  path is the hash of its content, not of its recipe.
+- **The PC cross-compiles at full speed**, with a toolchain wired so the
+  result is byte-identical to the native build: native aarch64 glibc, gcc
+  runtime and libraries (from cache.nixos.org), the PC's own build tools
+  (moc, rcc), and the native build's name.
+- **The PC publishes** the result under the native derivation's
+  content-addressed path, with a realisation saying "the native derivation's
+  output is this path", signed by the PC's key.
+- **The tablet builds natively, as always**, but finds the realisation in
+  the PC's cache (or the pushed store), checks the signature, and downloads
+  instead of compiling. Without the PC it compiles, to the same path.
+
+What it needs:
+- `ca-derivations` enabled on the tablets (reNix's base module) and wherever
+  the CA derivations are built; the laptop's nix-daemon currently has it off.
+- The PC's tooling on the tablets' Nix version: 2.34 and 2.36 hash
+  self-referencing outputs differently and lay out caches differently.
+- A check that the cross build really is identical, per package: the
+  tablet's own build (or `nix build --rebuild`) must give the same path, and
+  the PC can run that check under QEMU once, before trusting a package's
+  cross build.
+- A signing key on the PC, trusted by the tablets (`trusted-public-keys`).
+
+The other routes stay open: native aarch64 CI builders feeding a binary
+cache (no claim to trust, but needs CI), and importing a cross build under
+the native input-addressed path (a claim nobody can check without
+rebuilding).
+
 ### Vellum packages
 
 - A VELBUILD is an APKBUILD plus hook functions (`postinstall`,
@@ -229,6 +265,13 @@ Tested on the Move:
 - Then qt-resource-rebuilder, AppLoad, xovi and extensions.
 - The hand-installed xovi is migrated last: a broken xovi takes xochitl down
   with it.
+
+### Phase 3.5: fast PC builds
+
+- Content-addressed derivations for our heavy packages, cross-compiled on
+  the PC and published as their native builds (see "Fast builds" above).
+- `renix-deploy` cross-builds, publishes into the tablet's store, and
+  switches; the tablet's own `home-manager switch` substitutes the same.
 
 ### Phase 4: daily use
 
