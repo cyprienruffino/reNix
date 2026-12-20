@@ -82,7 +82,7 @@ of a 2.5 h batch with reCrossable and rm-sdk.
 
 ## Chains (2026-12-20)
 
-`chain.nix`: rMlib-Paper-Pro and an app built on it (its example,
+`chain.nix` (`--argstr src` an rMlib-Paper-Pro checkout): rMlib-Paper-Pro and an app built on it (its example,
 rmlib-hello), both content-addressed, both cross-compiled with
 `reNix.lib.cross` and published. Nix fetches a CA derivation's inputs before
 its output, so every input no cache has must be published too, in

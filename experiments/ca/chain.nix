@@ -6,7 +6,8 @@
 #   derivation refers to rMlib's output, which resolving replaces
 # The PC's side: rmlib-cross, and hello-cross, linked against rMlib's
 #   CA path, as publish.sh recorded it in `published`
-{ reNix ? "git+file:///home/cyprien/dev/reNix", src ? "/home/cyprien/dev/rMlib-Paper-Pro", published ? null }:
+# reNix: this checkout by default; src: an rMlib-Paper-Pro checkout
+{ reNix ? "git+file://${toString ../..}", src, published ? null }:
 let
   inherit ((builtins.getFlake reNix).lib) cross;
   ca = drv: drv.overrideAttrs {

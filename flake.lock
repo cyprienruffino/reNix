@@ -101,17 +101,17 @@
     "reterm": {
       "flake": false,
       "locked": {
-        "lastModified": 1797771428,
-        "narHash": "sha256-adjUfQkOnXOE6wln6BmLUMf/cWPtL5Btr+uR+/u43XY=",
-        "ref": "refs/heads/master",
-        "rev": "7ef2aa4b11f520c7af0d87bf297614d586219ef6",
-        "revCount": 250,
-        "type": "git",
-        "url": "file:///home/cyprien/dev/reTerm"
+        "lastModified": 1797772114,
+        "narHash": "sha256-FfEd/TZ8ReEq4gckz8EVVEOsk7/u9WYbBI03a37FlrM=",
+        "owner": "cyprienruffino",
+        "repo": "reTerm",
+        "rev": "5b39cf7d1ed69cfb4866390aa15c92e6f0feac8e",
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "file:///home/cyprien/dev/reTerm"
+        "owner": "cyprienruffino",
+        "repo": "reTerm",
+        "type": "github"
       }
     },
     "rmlib-paper-pro": {
@@ -119,15 +119,15 @@
       "locked": {
         "lastModified": 1797769058,
         "narHash": "sha256-imgdD4LKhjKSHuabCwSWMOJlT9n55H0vcDRE6SFK+q4=",
-        "ref": "refs/heads/master",
+        "owner": "cyprienruffino",
+        "repo": "rMlib-Paper-Pro",
         "rev": "b0544864fea4565e69def5d130f70522b6ece521",
-        "revCount": 153,
-        "type": "git",
-        "url": "file:///home/cyprien/dev/rMlib-Paper-Pro"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "file:///home/cyprien/dev/rMlib-Paper-Pro"
+        "owner": "cyprienruffino",
+        "repo": "rMlib-Paper-Pro",
+        "type": "github"
       }
     },
     "root": {
