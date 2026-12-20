@@ -208,12 +208,14 @@ step "Copying the config to $host"
 source=$(nix flake archive --json --to "$tablet" "$config" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["path"])')
 
 step "Switching $host to it"
-# (with the trust on the command line too: the tablet's nix.conf includes
-# TRUST only from the generation this switches to, the first time)
+# (with the trust and reNix's binary cache on the command line too: the
+# tablet's nix.conf has them only from the generation this switches to,
+# the first time)
 # shellcheck disable=SC2029 # meant to expand here, on the PC
 ssh "$host" "set -e
   generation=\$($TABLET_NIX/nix build --no-link --print-out-paths \
     --extra-experimental-features ca-derivations \
-    --extra-substituters file://$TRACES --extra-trusted-public-keys '$pub' \
+    --extra-substituters 'file://$TRACES $RENIX_CACHE_URL' \
+    --extra-trusted-public-keys '$pub $RENIX_CACHE_KEY' \
     'path:$source#homeConfigurations.\"$name\".activationPackage')
   \$generation/activate"
