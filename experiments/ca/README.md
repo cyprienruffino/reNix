@@ -1,5 +1,10 @@
 # Experiment: cross builds as content-addressed native builds
 
+This is now how reNix deploys: [renix-deploy](../../deploy) grew out of it.
+Its scripts (publish.sh, verify.sh, chain.nix and the test flakes) are in
+git history, up to commit e19da6e; what follows records what was checked,
+and how.
+
 The question: can a PC cross-compile a package at full speed, and have a
 tablet use that result as if it had built the package natively, so the
 tablet never compiles it but still could?

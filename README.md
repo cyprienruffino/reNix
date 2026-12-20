@@ -91,24 +91,38 @@ Vellum. reNix only adds to them, for now.
 
 ### Deploying from a PC
 
-A PC can build a tablet's configuration and push it, so the tablet compiles
-nothing:
+A tablet builds its config itself, but compiling apps on it is slow. From an
+x86_64 PC, `renix-deploy` does that part:
 
 ```sh
 nix run github:cyprienruffino/reNix#deploy -- --host root@10.11.99.1 --config .
 ```
 
-The PC builds for aarch64, natively or under QEMU
-(`boot.binfmt.emulatedSystems = [ "aarch64-linux" ];` on NixOS). Builds are
-the same either way, so what the PC pushes is exactly what the tablet would
-have built from the same config.
+It cross-compiles the reNix packages and libraries the config uses, at the
+PC's speed and without QEMU, and pushes them to the tablet, which then
+switches to the config, building only the small rest. `--name` picks the
+config's `homeConfigurations` entry (default: `root@<the tablet's
+hostname>`).
+
+How the tablet can use a PC's build as its own: reNix's packages are
+content-addressed, so a package's path depends only on its contents. The
+cross build is byte-identical to a native build, so the PC publishes it as
+the output of the tablet's own derivation, with a build trace entry signed
+by the PC's key (made on first use, in `~/.config/renix`). Libraries come
+first, then what links against them. The tablet still fetches build inputs
+(compilers, headers) from cache.nixos.org, but compiles none of them, and
+without a PC it builds the same packages natively, to the same paths.
+
+The PC's own Nix isn't touched: `renix-deploy` runs the tablets' Nix
+version ([nix.json](nix.json)) against a store of its own, in
+`~/.cache/renix/deploy`, with content-addressed derivations enabled there
+only. [experiments/ca](experiments/ca) has how this was worked out.
 
 ### Your config
 
 Your config is yours: a flake with reNix as an input, split into modules
 like any home-manager configuration. It can be a plain folder on the tablet,
-or a git repo you also build from a PC (aarch64, natively or under QEMU) and
-push with `nix copy`.
+or a git repo you deploy from a PC.
 
 ## Licence
 
