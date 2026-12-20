@@ -130,8 +130,8 @@ cyps-remarkable-tools' rm-sdk build today.
 
 QEMU is slow for big packages (Verovio: about 2 hours on the laptop), and
 an ordinary cross build has different store paths from the native one, so
-the tablet would rebuild it. The chosen way out, proven on reChords
-(`experiments/ca`):
+the tablet would rebuild it. The chosen way out, proven on reChords and
+reScoreable (`experiments/ca`):
 
 - **Our heavy packages are content-addressed** (`__contentAddressed`): a
   path is the hash of its content, not of its recipe.
@@ -147,10 +147,15 @@ the tablet would rebuild it. The chosen way out, proven on reChords
   instead of compiling. Without the PC it compiles, to the same path.
 
 What it needs:
-- `ca-derivations` enabled on the tablets (reNix's base module) and wherever
-  the CA derivations are built; the laptop's nix-daemon currently has it off.
-- The PC's tooling on the tablets' Nix version: 2.34 and 2.36 hash
-  self-referencing outputs differently and lay out caches differently.
+- `ca-derivations` enabled on the tablets (reNix's base module). **Not on
+  the PC's own Nix**: the PC's tooling runs the tablets' Nix version, pinned,
+  against a private store where it's enabled. 2.34 and 2.36 hash
+  self-referencing outputs differently and lay out caches differently, so
+  the version has to match anyway.
+- Nix's own code for everything it has a command for: the CA path (a CA
+  copy of the cross build), the resolved derivation, the cache. The one
+  thing written by hand is the signed realisation, which Nix has no command
+  to add; a fresh store on the same Nix checks it on every publish.
 - A check that the cross build really is identical, per package: the
   tablet's own build (or `nix build --rebuild`) must give the same path, and
   the PC can run that check under QEMU once, before trusting a package's
