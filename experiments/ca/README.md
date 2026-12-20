@@ -4,7 +4,7 @@ The question: can a PC cross-compile a package at full speed, and have a
 tablet use that result as if it had built the package natively, so the
 tablet never compiles it but still could?
 
-Answer, for reChords (2026-12-19): **yes**.
+Answer, for reChords (2026-12-19) and reScoreable (2026-12-20): **yes**.
 
 ## What was done
 
@@ -28,51 +28,78 @@ Answer, for reChords (2026-12-19): **yes**.
 2. **The same content-addressed path on both sides.** With
    `__contentAddressed = true`, the Pro's native build of reChords and a CA
    copy of the laptop's cross build both land at
-   `/nix/store/4rvfq9q8...-rechords-...`. `capath.py` computes that path on
-   the laptop from the cross build alone (Nix's makeFixedOutputPath: NAR,
-   SHA-256, "source" type with references).
+   `/nix/store/4rvfq9q8...-rechords-...`.
 
-3. **The key.** Nix 2.36 keys realisations by the *resolved* derivation: each
-   input derivation replaced by its output path in `inputs.srcs`. For a leaf
-   whose inputs are all input-addressed (nixpkgs), that's a JSON transform of
-   the derivation; `nix derivation add --dry-run` then gives its path, which
-   matched the Pro's.
+3. **Publishing** (`publish.sh`), with Nix's own code wherever Nix has a
+   command for it. Everything runs on the tablets' Nix version (2.36.1,
+   pinned from its release) against a store of its own, with
+   `ca-derivations` enabled there only: the PC's own Nix is never changed.
+   - *The CA path*: `copy.nix`, a content-addressed derivation that copies
+     the cross build under the native build's name, turning the cross
+     build's own path into its output's. Nix hashes it as it would the native
+     output, self-references included.
+   - *The key*: Nix 2.36 keys build traces by the *resolved* derivation,
+     each input derivation replaced by its output paths in `inputs.srcs`.
+     `resolve.py` does that replacement on `nix derivation show -r`'s JSON
+     (input-addressed inputs only), and `nix derivation add --dry-run` gives
+     the path.
+   - *The cache*: `nix copy --to file://...`, which writes the NARs and
+     narinfos (`CA: fixed:r:sha256:...`, no signature needed).
+   - *The build trace entry*, "the output of this resolved derivation is that
+     path": `sign-trace.py`. Nix has no command to add an entry for a
+     derivation it didn't build (`nix store build-trace` only reads and
+     deletes; `nix store submit-output` works only inside a build), so it's
+     written as `build-trace-v2/<resolved drv>/out.doi`,
+     `{"outPath": ..., "signatures": ["<key>:<base64>"]}`, the signature
+     ed25519 over `{"key":{"drvPath":...,"outputName":"out"},"value":{"outPath":...}}`
+     (compact, keys sorted). That format is the part most likely to change
+     with Nix versions, hence the check below.
 
-4. **Publishing** (`publish.py`): a file binary cache with the NAR, a narinfo
-   under the CA path (`CA: fixed:r:sha256:...`; content-addressed paths need
-   no signature), and `build-trace-v2/<resolved drv>/out.doi`:
-   `{"outPath": ..., "signatures": ["<key>:<base64>"]}`. The signature is
-   ed25519 over `{"key":{"drvPath":...,"outputName":"out"},"value":{"outPath":...}}`
-   (compact, keys sorted).
+4. **Nix checks it** (`verify.sh`): a fresh store, on the same Nix, that may
+   not build anything and requires signatures, gets the native CA
+   derivation from the cache. A wrong path, key or signature fails there: with
+   the signature corrupted, Nix ignored the entry and tried to build.
 
-5. **The test** (`tablet-test.sh`, on the Pro): delete the output and its
-   realisations, then `nix build` the native CA derivation with the cache as
-   a substituter and its key trusted. It downloaded reChords in 12 s instead
-   of building it (66 s), recorded the signed realisation, and
+5. **On the tablet** (`tablet-test.sh`, on the Pro): delete the output and its
+   build trace entry, then `nix build` the native CA derivation with the cache
+   as a substituter and its key trusted. It downloaded reChords in 12 s
+   instead of building it (66 s), recorded the signed entry, and
    `nix store verify` passed.
+
+## Checked (2026-12-20)
+
+All with Nix 2.36.1's own results, against the Pro's where it has one:
+
+| | CA path | Resolved derivation | Fresh-store check |
+|---|---|---|---|
+| reChords | `4rvfq9q8`, as the Pro's native build | `xjwxv9js`, as the Pro's | passes; fails with a bad signature |
+| reScoreable (Verovio, Qt) | `s01bin3r`, the same from the cross and the QEMU build | `5wsly27w` | passes |
+| libunistring (self-references) | `ggwnrs83`, as the Pro's `make-content-addressed` | | |
+
+reScoreable's cross build is byte-identical to its QEMU build (same NAR
+hash). The cross build took 27 minutes on 2 cores; under QEMU it was most
+of a 2.5 h batch with reCrossable and rm-sdk.
 
 ## Gotchas
 
-- The laptop's Nix (2.34) and the tablets' (2.36) differ: 2.36 keys
-  realisations by resolved drv path, under `build-trace-v2/`, and its local
-  table is `BuildTraceV3`. The tooling must use the tablets' Nix version.
-- Nix caches a substituter's missing realisations: a new cache URL (or a
-  cleared `~/.cache/nix`) is needed after publishing to the same one.
-- The laptop's nix-daemon has `ca-derivations` off, so it can't build CA
-  derivations itself; `nix eval --read-only` still computes their paths, and
-  nothing here needed the daemon to build one.
-
-- **Self-references** (an output containing its own path) are supported by
-  `capath.py`: the hash is taken over the NAR with its own hash zeroed, then
-  `|<offset>` for each occurrence, and the path type ends in `:self`. Nix 2.34
-  doesn't append the offsets (its RewritingSink never records them), 2.36
-  does, so **the two give different CA paths** for such outputs. Checked
-  against Nix 2.36's `make-content-addressed` on the Pro (libunistring): same
-  path. Not yet tested end to end with a substitution.
+- The tooling must run the tablets' Nix version: 2.34 and 2.36 give
+  different CA paths for outputs with self-references (2.34 doesn't record
+  their offsets), and 2.36 moved realisations to `build-trace-v2/`.
+- Nix caches a substituter's missing build trace entries: a new cache URL
+  (or a cleared cache directory) is needed after publishing to the same one.
+- A binary cache holds whole closures, so the native references (glibc,
+  Qt...) are copied into it too. Pushing straight to the tablet
+  (`ssh-ng://`) would send only what's missing.
+- Nix downloads a CA derivation's build inputs before it looks for its
+  output, so the tablet fetches the build-time closure (cmake, Qt...) from
+  cache.nixos.org even when it substitutes the result.
+- Paths built in the private store can't be run from the PC (they live
+  under its root); `publish.sh` builds its Python with the PC's Nix.
 
 ## Still open
 
 - Packages whose inputs are content-addressed too: resolving then needs their
   realisations.
-- Checking it on bigger packages (reScoreable, reTerm), then turning it into
-  `renix-deploy`/`renix-publish`.
+- reTerm (Zig) and the xovi extensions.
+- Turning it into `renix-deploy`: pushing to the tablet directly, the
+  realisation included, instead of a file cache.

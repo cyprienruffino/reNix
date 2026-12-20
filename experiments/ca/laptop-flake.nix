@@ -34,13 +34,32 @@
         inherit lib pkgs;
         qtPkgs = nixpkgs-qt.legacyPackages.x86_64-linux; # rcc runs on the PC
       };
+      # A cross build, under the native build's name (nixpkgs appends the
+      # host platform to cross builds' names, and RPATHs contain the name)
+      sameName = native: drv: lib.overrideDerivation drv (_: { inherit (native) name; });
+
+      # Qt apps link against the native aarch64 Qt, and run Qt's build tools
+      # (moc, rcc) from the PC's own Qt of the same version
+      x86 = nixpkgs.legacyPackages.x86_64-linux;
+      mkQtApp = args: mkAppLoadApp (args // {
+        cmakeFlags = (args.cmakeFlags or [ ]) ++ [ "-DQT_HOST_PATH=${x86.qt6.qtbase}" ];
+      });
+
       ca = drv: drv.overrideAttrs { __contentAddressed = true; outputHashMode = "recursive"; outputHashAlgo = "sha256"; };
     in {
       packages.x86_64-linux = {
         rechords-cross = lib.overrideDerivation (mkAppLoadApp { src = rechords; doCheck = false; }) (_: { name = reNix.packages.aarch64-linux.rechords.name; });
         rechords-native = reNix.packages.aarch64-linux.rechords;
+        rescoreable-native = reNix.packages.aarch64-linux.rescoreable;
+        rescoreable-cross = sameName reNix.packages.aarch64-linux.rescoreable
+          (import "${reNix}/packages/rescoreable" {
+            mkAppLoadApp = mkQtApp;
+            src = reNix.inputs.rescoreable;
+            qt6 = native.qt6;
+          });
         # Content-addressed: the output's path is the hash of its content
         rechords-native-ca = ca reNix.packages.aarch64-linux.rechords;
+        rescoreable-native-ca = ca reNix.packages.aarch64-linux.rescoreable;
         rechords-cross-ca = ca (lib.overrideDerivation (mkAppLoadApp { src = rechords; doCheck = false; }) (_: { name = reNix.packages.aarch64-linux.rechords.name; }));
       };
     };
