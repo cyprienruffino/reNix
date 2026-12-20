@@ -101,11 +101,11 @@
     "reterm": {
       "flake": false,
       "locked": {
-        "lastModified": 1797770114,
-        "narHash": "sha256-2eR5nSzsT4B+JC7x9NAA9jrpVspZA4ulKSrfQVubRDU=",
+        "lastModified": 1797770700,
+        "narHash": "sha256-LA3GU5wbqnEFnwAD4zfu07K/I66fPAqeHCqK2wdrPno=",
         "ref": "refs/heads/master",
-        "rev": "cf9fe5bb1b9c1aadc1ca88df32670f15540a4d21",
-        "revCount": 248,
+        "rev": "427e1af7c5a3d0836d88e5415106847f595f7f97",
+        "revCount": 249,
         "type": "git",
         "url": "file:///home/cyprien/dev/reTerm"
       },
