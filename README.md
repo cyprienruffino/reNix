@@ -64,14 +64,8 @@ elsewhere (`~/.local/share/<app>`...) is never touched.
 
 ### reTerm
 
-```nix
-programs.reterm = {
-  enable = true;
-  settings = { keymap = "auto"; auto-refresh = 1024; };  # its config.toml
-};
-```
-
-Without `settings`, reTerm writes its own default config on its first start.
+`programs.reterm` installs [reTerm](https://github.com/cyprienruffino/reTerm),
+the terminal, with its config: see reTerm's README.
 
 ### xovi extensions
 

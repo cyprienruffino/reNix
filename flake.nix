@@ -43,9 +43,10 @@
       };
     });
 
-    # Everything in modules/, for a tablet's home-manager configuration
+    # Everything in modules/, for a tablet's home-manager configuration, and
+    # the apps' own modules
     homeModules.default = {
-      imports = [ ./modules ];
+      imports = [ ./modules "${inputs.reterm}/nix/home-manager.nix" ];
       _module.args.renix = self;
     };
 

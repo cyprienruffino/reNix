@@ -101,11 +101,11 @@
     "reterm": {
       "flake": false,
       "locked": {
-        "lastModified": 1797772114,
-        "narHash": "sha256-FfEd/TZ8ReEq4gckz8EVVEOsk7/u9WYbBI03a37FlrM=",
+        "lastModified": 1797773516,
+        "narHash": "sha256-AiaQd8ZYLpy7nfIykME+kC7MVpBzKfyn7uJRWdybPvU=",
         "owner": "cyprienruffino",
         "repo": "reTerm",
-        "rev": "5b39cf7d1ed69cfb4866390aa15c92e6f0feac8e",
+        "rev": "ebde80ffd00efb16e8585b681b25bdd4a010d71d",
         "type": "github"
       },
       "original": {
