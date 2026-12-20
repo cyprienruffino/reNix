@@ -30,6 +30,9 @@ mkXochitlLibrary {
   buildPhase = ''
     runHook preBuild
     export CXX="$CXX -I${qtbase}/include -I${qtbase}/include/QtCore"
+    # qmldiff's .cargo/config names Debian's cross linker for aarch64: the
+    # toolchain's instead (natively, Cargo's build scripts link with it too)
+    export CARGO_TARGET_${lib.toUpper (builtins.replaceStrings [ "-" ] [ "_" ] stdenv.hostPlatform.rust.rustcTarget)}_LINKER="$CC"
     make OECORE_TARGET_ARCH=aarch64 CARGO_BUILD_TARGET=${stdenv.hostPlatform.rust.rustcTarget} \
       XOVI_REPO=${xovi} SDKTARGETSYSROOT=/nonexistent
     runHook postBuild
