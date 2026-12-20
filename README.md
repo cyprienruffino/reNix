@@ -98,8 +98,8 @@ x86_64 PC, `renix-deploy` does that part:
 nix run github:cyprienruffino/reNix#deploy -- --host root@10.11.99.1 --config .
 ```
 
-It cross-compiles the reNix packages and libraries the config uses, at the
-PC's speed and without QEMU, and pushes them to the tablet, which then
+It cross-compiles the reNix packages and libraries the config uses 
+and pushes them to the tablet, which then
 switches to the config, building only the small rest. `--name` picks the
 config's `homeConfigurations` entry (default: `root@<the tablet's
 hostname>`).
