@@ -5,7 +5,7 @@ reMarkable Paper Pro and Paper Pro Move. Declare what your tablet runs (apps,
 xovi extensions, tools), then install, remove and roll back from the tablet
 itself, or build on a PC and push.
 
-Status: early. The installer, our apps, reTerm and xovi extensions work.
+Status: early. The installer, AppLoad apps, xovi extensions and deploying from a PC work.
 See [docs/design.md](docs/design.md).
 
 ## Installing
@@ -46,15 +46,20 @@ home-manager generations   # and roll back to an earlier one if needed
 ### AppLoad apps
 
 ```nix
-remarkable.appload.apps.dice.enable = true;          # one of reNix's apps
-remarkable.appload.apps.myapp.package = myPackage;   # any app folder
+remarkable.appload.apps.rechords.src = inputs.rechords;  # its source
+remarkable.appload.apps.myapp.package = myPackage;      # any app folder
 ```
 
+An app's source is your config's: typically a flake input (`flake = false`
+for a repo that isn't a flake), passed to your modules (`extraSpecialArgs`,
+as the template does). reNix builds it with the source's `package.nix`, or
+without one as a plain CMake app (`mkAppLoadApp { src; }`). A `package.nix`
+is for `callPackage`, and gets reNix's builders as arguments:
+`mkAppLoadApp`, which builds an AppLoad app with CMake against the tablet's
+Qt version, and `src`, the source.
+
 Each app is linked into `~/xovi/exthome/appload/<name>`. Tap Reload in
-AppLoad's menu after a switch. reNix's apps: `dice`, `rechords`,
-`rescoreable` and `recrossable`, built from their latest sources by
-`reNix.lib.mkAppLoadApp`, which also packages any AppLoad app built with
-CMake the same way.
+AppLoad's menu after a switch.
 
 An app folder you installed by hand is moved aside to
 `~/.local/state/renix/replaced/` the first time reNix installs one of the same
@@ -62,23 +67,30 @@ name. It's never deleted, since some apps keep their settings inside it, but
 it isn't put back either if you later roll back past that switch. Apps' data
 elsewhere (`~/.local/share/<app>`...) is never touched.
 
-### reTerm
-
-`programs.reterm` installs [reTerm](https://github.com/cyprienruffino/reTerm),
-the terminal, with its config: see reTerm's README.
-
 ### xovi extensions
 
 ```nix
-remarkable.xovi.extensions.rm-sdk.enable = true;      # one of reNix's
-remarkable.xovi.extensions.other.package = myExt;     # $out/other.so
+remarkable.xovi.extensions.rm-sdk.src = inputs.rm-sdk;  # its source
+remarkable.xovi.extensions.other.package = myExt;       # $out/other.so
 ```
+
+reNix builds an extension with its source's `package.nix`, which gets
+`mkXoviExtension` (see below).
 
 Each extension is linked into `~/xovi/extensions.d/<name>.so`. xovi loads
 extensions when xochitl starts, so after a switch that changes one, run
 `~/xovi/start`. That restarts xochitl and closes what's open, which is why
 reNix never does it for you. `reNix.lib`'s `mkXoviExtension` builds an
 extension against the tablet's Qt version.
+
+### Packages from other modules
+
+Both kinds are declared to `remarkable.packages`, which builds them
+content-addressed, and a module can declare its own there: a recipe, a
+source, and whether others link against it (`library = true`). reTerm's
+module, for instance, declares reTerm and the two libraries it links
+against ([reTerm](https://github.com/cyprienruffino/reTerm)'s README has how
+to add it).
 
 xovi itself and AppLoad are still installed the usual way, by hand or with
 Vellum. reNix only adds to them, for now.
@@ -92,13 +104,14 @@ x86_64 PC, `renix-deploy` does that part:
 nix run github:cyprienruffino/reNix#deploy -- --host root@10.11.99.1 --config .
 ```
 
-It cross-compiles the reNix packages and libraries the config uses 
+It cross-compiles the packages the config has reNix build (apps,
+extensions, libraries) 
 and pushes them to the tablet, which then
 switches to the config, building only the small rest. `--name` picks the
 config's `homeConfigurations` entry (default: `root@<the tablet's
 hostname>`).
 
-How the tablet can use a PC's build as its own: reNix's packages are
+How the tablet can use a PC's build as its own: these packages are
 content-addressed, so a package's path depends only on its contents. The
 cross build is byte-identical to a native build, so the PC publishes it as
 the output of the tablet's own derivation, with a build trace entry signed

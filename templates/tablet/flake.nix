@@ -11,9 +11,13 @@
       url = "github:cyprienruffino/reNix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Your apps' sources, for instance (then, in a module:
+    # remarkable.appload.apps.rechords.src = inputs.rechords;):
+    #   rechords = { url = "github:cyprienruffino/reChords"; flake = false; };
   };
 
-  outputs = { nixpkgs, home-manager, reNix, ... }:
+  outputs = { nixpkgs, home-manager, reNix, ... }@inputs:
     let
       pkgs = nixpkgs.legacyPackages.aarch64-linux;
 
@@ -21,7 +25,7 @@
       # the tablet's own modules
       tablet = modules: home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
-        extraSpecialArgs = { inherit reNix; };
+        extraSpecialArgs = { inherit reNix inputs; };
         modules = [ reNix.homeModules.default ./home ] ++ modules;
       };
     in

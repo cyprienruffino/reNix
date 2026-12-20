@@ -1,6 +1,6 @@
 # What renix-deploy needs from a tablet's config: its home-manager
-# generation, and reNix's packages and libraries, with the reNix the config
-# itself uses (its input `reNix`):
+# generation, and the packages it has reNix build (remarkable.packages),
+# with the reNix the config itself uses (its input `reNix`):
 #   native.<name>: as the tablet builds it (content-addressed)
 #   cross.<name>: the PC's cross build of it, linked against the libraries'
 #     published paths
@@ -13,15 +13,17 @@ let
   flake = builtins.getFlake config;
   home = flake.homeConfigurations.${name};
   reNix = flake.inputs.reNix or (throw "${config}: renix-deploy needs reNix as the input `reNix`");
-  native = reNix.lib.packagesFor home.pkgs;
+  entries = home.config.remarkable.packages;
+  native = builtins.mapAttrs (_: entry: entry.package) entries;
+  libraries = builtins.filter (n: reNix.lib.isLibrary entries.${n}) (builtins.attrNames entries);
 
   record = if published == null then { } else builtins.fromJSON (builtins.readFile published);
   key = drv: baseNameOf (builtins.unsafeDiscardStringContext drv.drvPath);
   publishedLibraries = builtins.listToAttrs (builtins.concatMap
     (lib: let k = key native.${lib}; in
       if record ? ${k} then [ { name = lib; value = record.${k}.out; } ] else [ ])
-    reNix.lib.libraries);
-  cross = reNix.lib.crossPackagesWith publishedLibraries;
+    libraries);
+  cross = reNix.lib.crossPackagesWith { inherit entries native; published = publishedLibraries; };
 in
 {
   inherit (home) activationPackage;

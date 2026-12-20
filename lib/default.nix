@@ -11,64 +11,68 @@ let
     outputHashAlgo = "sha256";
   };
 
-  # reNix's libraries, which packages link against, by name: for callPackage
-  libraryFiles = {
-    rmlib-paper-pro = "${inputs.rmlib-paper-pro}/package.nix";
-    ghostty-vt = "${inputs.reterm}/nix/ghostty-vt.nix";
-  };
+  # A package's build with pkgs: its recipe, called with pkgs, reNix's
+  # builders, its src, and the libraries
+  build = { pkgs, qtPkgs, libraries }: entry:
+    let
+      scope = pkgs // libraries // {
+        mkAppLoadApp = import ./appload-app.nix { inherit lib pkgs qtPkgs; };
+        mkXoviExtension = import ./xovi-extension.nix { inherit lib qtPkgs; };
+        src = entry.src or null;
+        callPackage = lib.callPackageWith scope;
+      };
+    in
+    scope.callPackage entry.recipe { };
+
+  isLibrary = entry: entry.library or false;
 
   # As the tablet builds them, all content-addressed
-  packagesFor =
-    pkgs:
+  packagesFor = pkgs: entries:
     let
-      libraries = lib.mapAttrs (_: f: contentAddressed (pkgs.callPackage f { })) libraryFiles;
+      qtPkgs = inputs.nixpkgs-qt.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+      built = libraries: entry: contentAddressed (build { inherit pkgs qtPkgs libraries; } entry);
+      libraries = lib.mapAttrs (_: built { }) (lib.filterAttrs (_: isLibrary) entries);
     in
-    lib.mapAttrs (_: contentAddressed) (import ../packages { inherit lib pkgs inputs libraries; })
-    // libraries;
+    lib.mapAttrs (name: entry: libraries.${name} or (built libraries entry)) entries;
 
   # Cross-compiled, under the names of their native builds. A package links
   # against each library's published path (published.<name>, from the
   # deploy): the path its native build links against on the tablet. The
   # libraries themselves are cross-compiled.
-  nativePackages = packagesFor cross.native;
-  asNative = name: drv: lib.overrideDerivation drv (_: { inherit (nativePackages.${name}) name; });
-  crossPackagesWith =
-    published:
+  crossPackagesWith = { entries, native, published ? { } }:
     let
-      libraries = lib.mapAttrs (name: f: asNative name (cross.callPackage f { })) libraryFiles;
+      asNative = name: drv: lib.overrideDerivation drv (_: { inherit (native.${name}) name; });
+      built = libraries: name: entry: asNative name (build {
+        inherit (cross) pkgs;
+        qtPkgs = crossQt.pkgs;
+        inherit libraries;
+      } entry);
+      libraries = lib.mapAttrs (built { }) (lib.filterAttrs (_: isLibrary) entries);
       # (a published path, or a derivation that gives it)
       linked = lib.mapAttrs (name: drv:
         if !(published ? ${name}) then drv
         else if lib.isDerivation published.${name} then published.${name}
         else builtins.storePath published.${name}) libraries;
     in
-    lib.mapAttrs asNative (import ../packages {
-      inherit lib inputs;
-      inherit (cross) pkgs;
-      qtPkgs = crossQt.pkgs;
-      libraries = linked;
-    })
-    // libraries;
+    lib.mapAttrs (name: entry: libraries.${name} or (built linked name entry)) entries;
 in
 {
   # importDir { dir; except ? [ ]; }: every module in dir, for `imports`
   importDir = import ./import-dir.nix { inherit lib; };
 
-  # packagesFor pkgs: reNix's packages (packages/) and libraries, built with
-  # pkgs, content-addressed: a PC publishes its cross builds as their outputs
+  # packagesFor pkgs entries: packages, by name, built with pkgs,
+  # content-addressed: a PC publishes its cross builds as their outputs
   # (crossPackagesWith, deploy/), and a tablet builds them itself only
-  # without one.
+  # without one. entries: as remarkable.packages (modules/packages), whose
+  # builds these are: { recipe; src ? null; library ? false; }.
   inherit packagesFor;
 
-  # crossPackagesWith published: those packages and libraries, cross-compiled
-  # on an x86_64 PC (lib/cross.nix), each byte-identical to its native build
-  # and under its name. Packages link against the libraries' published paths
-  # (published.<name>: a path, or a derivation giving it), which renix-deploy
-  # publishes first.
-  inherit crossPackagesWith;
-
-  # The libraries' names
-  libraries = builtins.attrNames libraryFiles;
+  # crossPackagesWith { entries; native; published ? { }; }: those packages,
+  # cross-compiled on an x86_64 PC (lib/cross.nix), each byte-identical to
+  # its native build (native.<name>) and under its name. Packages link
+  # against the libraries' published paths (published.<name>: a path, or a
+  # derivation giving it), which renix-deploy publishes first.
+  inherit crossPackagesWith isLibrary;
 
   inherit contentAddressed;
 

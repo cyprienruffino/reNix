@@ -91,9 +91,8 @@ reNix/
 │  ├─ nix-mount/          checks /nix, warns after an OS update
 │  ├─ xovi/               xovi and extensions.d
 │  ├─ appload/            remarkable.appload.apps.<id>
-│  ├─ reterm/             programs.reterm.settings
+│  ├─ packages/           remarkable.packages: what reNix builds, content-addressed
 │  └─ vellum/             imported Vellum packages
-├─ packages/              our own packages, and an overlay
 ├─ templates/tablet/      the user-config skeleton
 └─ docs/
 ```
@@ -245,6 +244,13 @@ Decisions so far:
   flake input (`flake = false`), so the app repos stay untouched and don't
   depend on reNix before it's published. Per-app flakes using
   `reNix.lib.mkAppLoadApp` can come later.
+- **Superseded (2026-12-20): no app sources in reNix.** The user's config
+  has the app repos as its flake inputs and gives them to home-manager
+  (`remarkable.appload.apps.<id>.src`). Each app's repo has its own
+  `package.nix` (reNix falls back to a plain `mkAppLoadApp`); rm-sdk has its
+  own repo; reTerm's flake has the module, which declares reTerm and its
+  libraries. `renix-deploy` cross-compiles whatever a config declares in
+  `remarkable.packages`.
 - **`rcc` comes from `nixpkgs-qt`** (nixos-25.11, Qt 6.10.2), matching the
   tablet's Qt 6.10.3.
 - **reScoreable's backend uses Qt.** It gets its own, from nixpkgs, instead
