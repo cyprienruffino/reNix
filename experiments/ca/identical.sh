@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds one side of ci/identical.nix and prints its paths, by package:
-#   ci/identical.sh native|cross > SIDE.json
+# Builds one side of identical.nix and prints its paths, by package:
+#   identical.sh native|cross > SIDE.json
 # with Nix at nix.json's version, content-addressed derivations enabled
 set -euo pipefail
 nix build --no-link --impure --json --file "$(dirname "$0")/identical.nix" "$1" |

@@ -7,14 +7,17 @@
 #                  x86_64): a content-addressed copy, linked against the
 #                  libraries' own copies
 #
-# ci/identical.sh builds one side; .github/workflows/identical.yml both.
-{ reNix ? builtins.getFlake (toString ../.) }:
+# identical.sh builds one side: native on an aarch64 machine, cross on the
+# PC, then compare. A one-off check, run on GitHub's arm64 runners on
+# 2026-12-20 (not CI: if a path ever differed, the tablet would build that
+# package itself).
+{ reNix ? builtins.getFlake (toString ../..) }:
 
 let
   inherit (reNix.inputs) nixpkgs;
   inherit (nixpkgs) lib;
   native = reNix.lib.packagesFor nixpkgs.legacyPackages.aarch64-linux;
-  copy = name: drv: import ../deploy/copy.nix {
+  copy = name: drv: import ../../deploy/copy.nix {
     inherit drv nixpkgs;
     inherit (native.${name}) name;
   };
