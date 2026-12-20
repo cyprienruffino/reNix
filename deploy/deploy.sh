@@ -55,6 +55,7 @@ DIR=${XDG_CACHE_HOME:-$HOME/.cache}/renix/deploy
 KEYS=${XDG_CONFIG_HOME:-$HOME/.config}/renix
 TABLET_NIX=/home/root/.nix-profile/bin
 TRACES=/home/root/.local/state/renix/build-trace # on the tablet
+TRUST=/home/root/.local/state/renix/nix.conf # on the tablet
 # A non-interactive SSH shell on the tablet has no Nix on its PATH
 tablet="ssh-ng://$host?remote-program=$TABLET_NIX/nix-daemon"
 
@@ -180,14 +181,32 @@ if [ ${#published[@]} -gt 0 ]; then
     step "Copying ${#published[@]} packages to $host"
     # Their references (glibc, Qt...) the tablet gets from cache.nixos.org
     nix copy --substitute-on-destination --to "$tablet" "${published[@]}"
-    # shellcheck disable=SC2029 # meant to expand here, on the PC
-    tar -C "$traces" -cf - . | ssh "$host" "mkdir -p $TRACES && tar -C $TRACES -xf -"
 fi
+
+# The build trace entries, and the tablet's trust in this PC: TRUST, which
+# the tablet's nix.conf includes (modules/base), lists the entries as a
+# substituter and the keys of every PC that deployed to it. So the tablet
+# uses them by itself too (after a garbage collection, outside a deploy).
+step "Trusting this PC's key on $host"
+# shellcheck disable=SC2029 # meant to expand here, on the PC
+tar -C "$traces" -cf - . | ssh "$host" "mkdir -p $TRACES && tar -C $TRACES -xf -"
+# shellcheck disable=SC2029
+ssh "$host" "set -e
+  keys=\$(sed -n 's/^extra-trusted-public-keys = //p' $TRUST 2>/dev/null || true)
+  case \" \$keys \" in *' $pub '*) ;; *) keys=\"\$keys $pub\" ;; esac
+  {
+    echo '# Written by renix-deploy: the PCs that publish builds for this tablet'
+    echo 'extra-substituters = file://$TRACES'
+    echo \"extra-trusted-public-keys = \$(echo \$keys)\"
+  } > $TRUST.new
+  mv $TRUST.new $TRUST"
 
 step "Copying the config to $host"
 source=$(nix flake archive --json --to "$tablet" "$config" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["path"])')
 
 step "Switching $host to it"
+# (with the trust on the command line too: the tablet's nix.conf includes
+# TRUST only from the generation this switches to, the first time)
 # shellcheck disable=SC2029 # meant to expand here, on the PC
 ssh "$host" "set -e
   generation=\$($TABLET_NIX/nix build --no-link --print-out-paths \

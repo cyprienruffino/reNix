@@ -1,7 +1,7 @@
 # What every tablet needs: root's home, home-manager itself, and Nix's
 # single-user settings. These take over the nix.conf the installer wrote:
 # Nix runs as root with no daemon, so there are no nixbld build users.
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 
 let
   # What `install.sh --no-home-manager` writes, exactly
@@ -65,5 +65,10 @@ in
       # publish its cross builds of them (deploy/)
       experimental-features = [ "nix-command" "flakes" "ca-derivations" ];
     };
+    # The PCs that publish builds for this tablet, and their build trace
+    # entries, as renix-deploy records them (absent before a first deploy)
+    extraOptions = ''
+      !include ${config.home.homeDirectory}/.local/state/renix/nix.conf
+    '';
   };
 }
