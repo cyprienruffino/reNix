@@ -1,0 +1,81 @@
+# Builds a repo's reNix packages (ci/package.nix) on an arm64 runner, as a
+# tablet would, and pushes them to reNix's binary cache. For the app repos'
+# own workflows, e.g.:
+#
+#   jobs:
+#     cache:
+#       uses: cyprienruffino/reNix/.github/workflows/package.yml@master
+#       with: { kind: appload, name: dice, url: "github:cyprienruffino/remarkable-dice" }
+#       secrets: inherit
+#
+# with the url as the config's flake input has it. It builds with reNix's
+# latest commit: a config gets the cached builds once its lock has that
+# reNix and the repo's latest commit (nix flake update).
+name: reNix package
+
+on:
+  workflow_call:
+    inputs:
+      kind:
+        description: "appload, xovi or flake (ci/package.nix)"
+        type: string
+        required: true
+      name:
+        description: "The app's or extension's name (appload, xovi)"
+        type: string
+        default: ""
+      url:
+        description: "The repo as a flake reference, without its revision"
+        type: string
+        required: true
+    secrets:
+      CACHIX_AUTH_TOKEN:
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: reNix's latest commit
+        id: renix
+        run: |
+          rev=$(git ls-remote https://github.com/cyprienruffino/reNix HEAD | cut -f1)
+          curl -sfL "https://raw.githubusercontent.com/cyprienruffino/reNix/$rev/nix.json" -o nix.json
+          echo "rev=$rev" >> "$GITHUB_OUTPUT"
+          echo "nix=https://releases.nixos.org/nix/nix-$(jq -r .version nix.json)/install" >> "$GITHUB_OUTPUT"
+          echo "substituter=$(jq -r '."cache-url"' nix.json)" >> "$GITHUB_OUTPUT"
+          echo "key=$(jq -r '."cache-key"' nix.json)" >> "$GITHUB_OUTPUT"
+      - uses: cachix/install-nix-action@v31
+        with:
+          install_url: ${{ steps.renix.outputs.nix }}
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            extra-substituters = ${{ steps.renix.outputs.substituter }}
+            extra-trusted-public-keys = ${{ steps.renix.outputs.key }}
+      - name: Install cachix
+        run: nix profile add nixpkgs#cachix
+      - name: Build
+        env:
+          RENIX: github:cyprienruffino/reNix/${{ steps.renix.outputs.rev }}
+          KIND: ${{ inputs.kind }}
+          NAME: ${{ inputs.name }}
+          URL: ${{ inputs.url }}
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          case "$URL" in
+            github:*) source="$URL/$GITHUB_SHA" ;;
+            *\?*) source="$URL&rev=$GITHUB_SHA" ;;
+            *) source="$URL?rev=$GITHUB_SHA" ;;
+          esac
+          echo "Building $source with $RENIX"
+          nix eval --json --impure --expr "
+            let reNix = builtins.getFlake \"$RENIX\"; in
+            import (reNix.outPath + \"/ci/package.nix\") {
+              inherit reNix; kind = \"$KIND\"; name = \"$NAME\"; source = \"$source\";
+            }" > drvs.json
+          jq . drvs.json
+          jq -r '.[] + "^*"' drvs.json | xargs nix build -L --no-link
+          jq -r '.[] + "^*"' drvs.json | xargs nix path-info > outputs.txt
+          cat outputs.txt
+          curl -sfL "https://raw.githubusercontent.com/cyprienruffino/reNix/${{ steps.renix.outputs.rev }}/ci/push.sh" -o push.sh
+          xargs bash push.sh < outputs.txt

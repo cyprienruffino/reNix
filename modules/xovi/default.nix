@@ -15,9 +15,6 @@
 let
   registry = config.remarkable.packages;
   cfg = config.remarkable.xovi;
-  recipe = name: src:
-    if builtins.pathExists "${src}/package.nix" then "${src}/package.nix"
-    else throw "remarkable.xovi.extensions.${name}: its src has no package.nix";
   enabled = lib.filterAttrs (_: ext: ext.enable) cfg.extensions;
   extFile = name: "xovi/extensions.d/${name}.so";
 in
@@ -51,7 +48,7 @@ in
   };
 
   config = lib.mkIf (enabled != { }) {
-    remarkable.packages = lib.mapAttrs (name: ext: { inherit (ext) src; recipe = recipe name ext.src; })
+    remarkable.packages = lib.mapAttrs (name: ext: { inherit (ext) src; recipe = renix.lib.xoviRecipe name ext.src; })
       (lib.filterAttrs (_: ext: ext.src != null) enabled);
 
     home.file = lib.mapAttrs' (name: ext: lib.nameValuePair (extFile name) {

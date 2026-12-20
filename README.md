@@ -95,17 +95,35 @@ to add it).
 xovi itself and AppLoad are still installed the usual way, by hand or with
 Vellum. reNix only adds to them, for now.
 
+### The binary cache
+
+What reNix builds comes ready-made from reNix's binary cache,
+[renix.cachix.org](https://renix.cachix.org), which every tablet's
+`nix.conf` lists, with its key ([nix.json](nix.json)): a switch on the
+tablet downloads it instead of compiling it. CI fills it, on GitHub's arm64
+runners: each app repo's workflow builds the app exactly as a tablet's
+config does (with [ci/package.nix](ci/package.nix), through reNix's
+reusable workflow, [package.yml](.github/workflows/package.yml)), on every
+push and daily.
+
+A config gets the cached builds when it uses the same nixpkgs as reNix
+(its `nixpkgs` follows `reNix/nixpkgs`) and locks reNix's and the apps'
+latest commits: `nix flake update`.
+
 ### Deploying from a PC
 
-A tablet builds its config itself, but compiling apps on it is slow. From an
-x86_64 PC, `renix-deploy` does that part:
+For an app CI doesn't build, such as one you're working on, a PC can build
+it instead of the tablet:
+
+```nix
+remarkable.packages.myapp.deploy = true;
+```
 
 ```sh
 nix run github:cyprienruffino/reNix#deploy -- --host root@10.11.99.1 --config .
 ```
 
-It cross-compiles the packages the config has reNix build (apps,
-extensions, libraries) 
+`renix-deploy` cross-compiles the packages with `deploy` set
 and pushes them to the tablet, which then
 switches to the config, building only the small rest. `--name` picks the
 config's `homeConfigurations` entry (default: `root@<the tablet's

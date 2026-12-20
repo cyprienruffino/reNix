@@ -1,5 +1,6 @@
 # What renix-deploy needs from a tablet's config: its home-manager
-# generation, and the packages it has reNix build (remarkable.packages),
+# generation, and the packages it has a PC build (remarkable.packages,
+# deploy = true),
 # with the reNix the config itself uses (its input `reNix`):
 #   native.<name>: as the tablet builds it (content-addressed)
 #   cross.<name>: the PC's cross build of it, linked against the libraries'
@@ -15,7 +16,8 @@ let
   reNix = flake.inputs.reNix or (throw "${config}: renix-deploy needs reNix as the input `reNix`");
   entries = home.config.remarkable.packages;
   native = builtins.mapAttrs (_: entry: entry.package) entries;
-  libraries = builtins.filter (n: reNix.lib.isLibrary entries.${n}) (builtins.attrNames entries);
+  libraries = builtins.filter (n: reNix.lib.isLibrary entries.${n} && reNix.lib.isDeployed entries.${n})
+    (builtins.attrNames entries);
 
   record = if published == null then { } else builtins.fromJSON (builtins.readFile published);
   key = drv: baseNameOf (builtins.unsafeDiscardStringContext drv.drvPath);
@@ -35,8 +37,8 @@ in
     generation = home.activationPackage.drvPath;
     nixpkgs = reNix.inputs.nixpkgs.outPath;
     packages = builtins.mapAttrs (n: drv: {
-      inherit (drv) name drvPath;
-      cross = cross.${n}.drvPath;
-    }) native;
+      inherit (native.${n}) name drvPath;
+      cross = drv.drvPath;
+    }) cross;
   };
 }

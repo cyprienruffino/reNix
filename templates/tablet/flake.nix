@@ -2,13 +2,11 @@
   description = "My reMarkable tablets, with reNix and home-manager";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    reNix.url = "github:cyprienruffino/reNix";
+    # reNix's nixpkgs: what reNix's binary cache has builds for
+    nixpkgs.follows = "reNix/nixpkgs";
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    reNix = {
-      url = "github:cyprienruffino/reNix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

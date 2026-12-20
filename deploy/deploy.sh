@@ -1,5 +1,6 @@
 # renix-deploy: deploys a tablet's home-manager configuration from a PC.
-# The PC cross-compiles reNix's packages the config uses (lib/cross.nix) and
+# The PC cross-compiles the packages the config has it build (deploy = true:
+# apps of yours that CI doesn't build; lib/cross.nix) and
 # publishes each as the output of the tablet's native, content-addressed,
 # derivation: its store path, pushed to the tablet, and a build trace entry
 # signed by the PC's key. The tablet then switches to the config itself,
@@ -17,7 +18,8 @@
 # key is in ~/.config/renix (made on first use).
 #
 # Set by the package: RENIX_DEPLOY_LIB (this folder: copy.nix, resolve.py,
-# sign-trace.py, packages.nix) and RENIX_NIX_VERSION (from nix.json).
+# sign-trace.py, packages.nix), and from nix.json RENIX_NIX_VERSION,
+# RENIX_CACHE_URL and RENIX_CACHE_KEY.
 
 usage() {
     cat <<'USAGE'
@@ -65,9 +67,10 @@ mkdir -p "$DIR/etc" "$DIR/root" "$DIR/cache" "$DIR/build-trace" "$KEYS"
 cat > "$DIR/etc/nix.conf" <<EOF
 experimental-features = nix-command flakes ca-derivations dynamic-derivations
 store = local?root=$DIR/root
-# What the PC's own store has (sources, cross builds, toolchains) too
-substituters = daemon?trusted=true&priority=10 https://cache.nixos.org
-trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+# What the PC's own store has (sources, cross builds, toolchains) too, and
+# reNix's binary cache (the libraries a deployed package links against)
+substituters = daemon?trusted=true&priority=10 https://cache.nixos.org $RENIX_CACHE_URL
+trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= $RENIX_CACHE_KEY
 EOF
 pnix=$(command nix build --no-link --print-out-paths "$NIX_REF")/bin/nix
 pnixenv() { NIX_CONF_DIR=$DIR/etc NIX_USER_CONF_FILES=$DIR/etc/nix.conf XDG_CACHE_HOME=$DIR/cache "$@"; }

@@ -4,11 +4,21 @@
 { config, pkgs, lib, ... }:
 
 let
-  # What `install.sh --no-home-manager` writes, exactly
-  installerNixConf = ''
-    build-users-group =
-    experimental-features = nix-command flakes
-  '';
+  nixJson = lib.importJSON ../../nix.json;
+  # What `install.sh --no-home-manager` writes, exactly: now, and before it
+  # had the binary cache
+  installerNixConfs = [
+    ''
+      build-users-group =
+      experimental-features = nix-command flakes
+      extra-substituters = ${nixJson.cache-url}
+      extra-trusted-public-keys = ${nixJson.cache-key}
+    ''
+    ''
+      build-users-group =
+      experimental-features = nix-command flakes
+    ''
+  ];
 in
 
 {
@@ -36,7 +46,10 @@ in
     renixNixConf="$HOME/.config/nix/nix.conf"
     renixInstallerNixConf() {
       [ -f "$renixNixConf" ] && [ ! -L "$renixNixConf" ] \
-        && [ "$(cat "$renixNixConf")" = ${lib.escapeShellArg (lib.removeSuffix "\n" installerNixConf)} ]
+        && case "$(cat "$renixNixConf")" in
+          ${lib.concatMapStringsSep "|" (c: lib.escapeShellArg (lib.removeSuffix "\n" c)) installerNixConfs}) true ;;
+          *) false ;;
+        esac
     }
     if { [ -e "$renixNixConf" ] || [ -L "$renixNixConf" ]; } \
       && ! renixIsHmLink "$renixNixConf" && ! renixInstallerNixConf; then
@@ -64,6 +77,10 @@ in
       # ca-derivations: reNix's packages are content-addressed, so a PC can
       # publish its cross builds of them (deploy/)
       experimental-features = [ "nix-command" "flakes" "ca-derivations" ];
+      # reNix's binary cache: what CI builds of reNix's packages and the
+      # apps' (nix.json)
+      extra-substituters = [ nixJson.cache-url ];
+      extra-trusted-public-keys = [ nixJson.cache-key ];
     };
     # The PCs that publish builds for this tablet, and their build trace
     # entries, as renix-deploy records them (absent before a first deploy)

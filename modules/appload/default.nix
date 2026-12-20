@@ -14,10 +14,6 @@
 let
   registry = config.remarkable.packages;
   cfg = config.remarkable.appload;
-  # The source's package.nix, else plain mkAppLoadApp
-  recipe = src:
-    if builtins.pathExists "${src}/package.nix" then "${src}/package.nix"
-    else { mkAppLoadApp, src, ... }: mkAppLoadApp { inherit src; };
   enabled = lib.filterAttrs (_: app: app.enable) cfg.apps;
   appDir = name: "xovi/exthome/appload/${name}";
 in
@@ -51,7 +47,7 @@ in
   };
 
   config = lib.mkIf (enabled != { }) {
-    remarkable.packages = lib.mapAttrs (_: app: { inherit (app) src; recipe = recipe app.src; })
+    remarkable.packages = lib.mapAttrs (_: app: { inherit (app) src; recipe = renix.lib.appRecipe app.src; })
       (lib.filterAttrs (_: app: app.src != null) enabled);
 
     # What's already there is moved aside below, so home-manager's own check

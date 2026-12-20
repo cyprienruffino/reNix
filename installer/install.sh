@@ -19,11 +19,15 @@ set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
 
-# The tablets' Nix version, also the PC tooling's: ../nix.json
+# The tablets' Nix version (also the PC tooling's) and reNix's binary
+# cache: ../nix.json
 nix_json() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$HERE/../nix.json"; }
 NIX_VERSION=$(nix_json version)
 NIX_SHA256=$(nix_json aarch64-linux-tarball-sha256)
-[ -n "$NIX_VERSION" ] && [ -n "$NIX_SHA256" ] || die "can't read $HERE/../nix.json"
+CACHE_URL=$(nix_json cache-url)
+CACHE_KEY=$(nix_json cache-key)
+[ -n "$NIX_VERSION" ] && [ -n "$NIX_SHA256" ] && [ -n "$CACHE_URL" ] && [ -n "$CACHE_KEY" ] \
+    || die "can't read $HERE/../nix.json"
 NIX_URL=https://releases.nixos.org/nix/nix-$NIX_VERSION/nix-$NIX_VERSION-aarch64-linux.tar.xz
 
 TARBALL=
@@ -85,9 +89,12 @@ fi
 
 # 3. Nix itself, single-user as root (no daemon, no nixbld build users).
 #    Its settings come from the environment until home-manager writes
-#    ~/.config/nix/nix.conf (modules/base), so there's no file in its way.
-NIX_SETTINGS='build-users-group =
-experimental-features = nix-command flakes'
+#    ~/.config/nix/nix.conf (modules/base), so there's no file in its way:
+#    reNix's binary cache, where CI puts what reNix and the apps build.
+NIX_SETTINGS="build-users-group =
+experimental-features = nix-command flakes
+extra-substituters = $CACHE_URL
+extra-trusted-public-keys = $CACHE_KEY"
 export NIX_CONFIG="$NIX_SETTINGS"
 
 if [ -x /home/root/.nix-profile/bin/nix ] || [ -x /nix/var/nix/profiles/default/bin/nix ]; then
