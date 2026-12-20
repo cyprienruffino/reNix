@@ -85,14 +85,14 @@ reNix/
 ├─ lib/
 │  ├─ import-dir.nix
 │  ├─ appload-app.nix     mkAppLoadApp
-│  ├─ xovi-extension.nix  mkXoviExtension
-│  └─ vellum/             the VELBUILD importer, hook translation, shims
+│  ├─ xochitl-library.nix mkXochitlLibrary: what loads into xochitl
+│  └─ xovi-extension.nix  mkXoviExtension
 ├─ modules/               home-manager modules, one folder each
 │  ├─ nix-mount/          checks /nix, warns after an OS update
 │  ├─ xovi/               xovi and extensions.d
 │  ├─ appload/            remarkable.appload.apps.<id>
-│  ├─ packages/           remarkable.packages: what reNix builds, content-addressed
-│  └─ vellum/             imported Vellum packages
+│  └─ packages/           remarkable.packages: what reNix builds
+├─ catalogue/             xovi, AppLoad, extensions, patches, tripletap, from source
 ├─ templates/tablet/      the user-config skeleton
 └─ docs/
 ```
@@ -167,6 +167,11 @@ the native input-addressed path (a claim nobody can check without
 rebuilding).
 
 ### Vellum packages
+
+*Superseded on 2026-12-20: reNix's catalogue builds the same packages
+from their upstream sources (Vellum's recipes mostly repackage upstream's
+release binaries), and Vellum was removed from the tablets. The importer
+below was removed from reNix; it's in the history (lib/vellum).*
 
 - A VELBUILD is an APKBUILD plus hook functions (`postinstall`,
   `predeinstall`, `postosupgrade`...). Their `package()` mostly downloads
