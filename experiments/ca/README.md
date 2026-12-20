@@ -5,6 +5,13 @@ Its scripts (publish.sh, verify.sh, chain.nix and the test flakes) are in
 git history, up to commit e19da6e; what follows records what was checked,
 and how.
 
+**Byte-identity, all packages (2026-12-20)**, with identical.nix on GitHub's
+arm64 and x86_64 runners: 6 of 8 identical. ghostty-vt (built with Zig)
+differs between the native and cross builds, and even between two x86_64
+machines' cross builds; reTerm, which links it statically, then differs
+too. The tablets use the PC's builds, so this only matters if a tablet
+builds them itself: it then gets its own paths, which work the same.
+
 The question: can a PC cross-compile a package at full speed, and have a
 tablet use that result as if it had built the package natively, so the
 tablet never compiles it but still could?
