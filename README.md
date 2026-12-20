@@ -67,21 +67,53 @@ name. It's never deleted, since some apps keep their settings inside it, but
 it isn't put back either if you later roll back past that switch. Apps' data
 elsewhere (`~/.local/share/<app>`...) is never touched.
 
-### xovi extensions
+### xovi, its extensions and QML patches
 
 ```nix
-remarkable.xovi.extensions.xochitl-helpers.src = inputs.xochitl-helpers;  # its source
-remarkable.xovi.extensions.other.package = myExt;                         # $out/other.so
+remarkable.xovi = {
+  enable = true;                 # ~/xovi/xovi.so, start, stock, debug...
+  tripletap.enable = true;       # the power button, pressed three times, starts xovi
+  extensions = {
+    appload = { };               # from reNix's catalogue
+    qt-resource-rebuilder = { };
+    xochitl-helpers.src = inputs.xochitl-helpers;  # its source
+    other.package = myExt;       # $out/other.so
+  };
+  patches = [ "ghostbuster" ];   # QML patches, for qt-resource-rebuilder
+};
 ```
 
-reNix builds an extension with its source's `package.nix`, which gets
-`mkXoviExtension` (see below).
+reNix's catalogue ([catalogue/](catalogue)) has xovi, its scripts, AppLoad
+(with its shims), asivery's extensions (qt-resource-rebuilder,
+framebuffer-spy, xovi-message-broker, qt-command-executor, literm),
+rmitchellscott's (rm-shot, rm-stylus, rm-pdfium), two QML patches
+(bluetooth-settings, ghostbuster) and tripletap: built from their upstream
+sources at the versions Vellum ships, which CI caches. Each `.so`
+exports what its upstream release does, and is checked to load into
+xochitl: no store path in its RPATH, no glibc newer than the tablet's
+(`mkXochitlLibrary`). A switch checks that what an extension needs is
+there too (rm-shot needs framebuffer-spy...).
+
+An extension with a `src` is built with its source's `package.nix`, which
+gets `mkXoviExtension`: an extension from C++ sources, against the
+tablet's Qt version.
 
 Each extension is linked into `~/xovi/extensions.d/<name>.so`. xovi loads
 extensions when xochitl starts, so after a switch that changes one, run
 `~/xovi/start`. That restarts xochitl and closes what's open, which is why
-reNix never does it for you. `reNix.lib`'s `mkXoviExtension` builds an
-extension against the tablet's Qt version.
+reNix never does it for you.
+
+A few things are flagged at each switch rather than done, since they
+restart xochitl or write to the read-only system:
+
+- qt-resource-rebuilder needs a hashtab of xochitl's QML, made by
+  `~/xovi/rebuild_hashtable`, again after each OS update;
+- a QML patch is written for one OS version;
+- tripletap's boot unit lives on the root filesystem, which an OS update
+  replaces: re-running reNix's installer puts it back, with `/nix`'s.
+
+A file installed by other means (by hand, by Vellum) is moved aside to
+`~/.local/state/renix/replaced/` the first time reNix installs its own.
 
 ### Packages from other modules
 
@@ -92,9 +124,6 @@ module, for instance, declares reTerm and the two libraries it links
 against ([reTerm](https://github.com/cyprienruffino/reTerm)'s README has how
 to add it).
 
-xovi itself and AppLoad are still installed the usual way, by hand or with
-Vellum. reNix only adds to them, for now.
-
 ### The binary cache
 
 What reNix builds comes ready-made from reNix's binary cache,
@@ -104,7 +133,7 @@ tablet downloads it instead of compiling it. CI fills it, on GitHub's arm64
 runners: each app repo's workflow builds the app exactly as a tablet's
 config does (with [ci/package.nix](ci/package.nix), through reNix's
 reusable workflow, [package.yml](.github/workflows/package.yml)), on every
-push and daily.
+push and daily. reNix's own workflow builds the catalogue on every push.
 
 A config gets the cached builds when it uses the same nixpkgs as reNix
 (its `nixpkgs` follows `reNix/nixpkgs`) and locks reNix's and the apps'

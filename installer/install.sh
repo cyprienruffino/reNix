@@ -150,4 +150,8 @@ fi
 log "Switching to the home-manager config in $CONFIG"
 nix run "$CONFIG#home-manager" -- switch --flake "$CONFIG" -b renix-backup
 
+# 6. The boot units the config asks for (tripletap's...), on the root
+#    filesystem like /nix's: also lost at each OS update
+install_boot_units /home/root/.local/share/renix/boot-units
+
 log "Done. Open a new shell (or run '. ~/.bashrc'), then: home-manager switch"

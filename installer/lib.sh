@@ -65,6 +65,38 @@ setup_in_place() {
     return $found
 }
 
+# install_boot_units DIR: puts DIR's units (from home-manager: their files
+# are in the store) in /etc/systemd/system on the root filesystem, enabled
+# for their WantedBy targets, and starts them, unless they're there already
+install_boot_units() {
+    [ -d "$1" ] || return 0
+    changed=
+    for unit in "$1"/*; do
+        [ -e "$unit" ] || continue
+        name=$(basename "$unit")
+        wanted=$(sed -n 's/^WantedBy=//p' "$unit")
+        if cmp -s "$unit" "/etc/systemd/system/$name" \
+            && { [ -z "$wanted" ] || [ -L "/etc/systemd/system/$wanted.wants/$name" ]; }; then
+            continue
+        fi
+        log "Installing the boot unit $name"
+        [ -n "$changed" ] || rootfs_open
+        cp "$unit" "$ROOTFS/etc/systemd/system/$name.new"
+        mv "$ROOTFS/etc/systemd/system/$name.new" "$ROOTFS/etc/systemd/system/$name"
+        for target in $wanted; do
+            mkdir -p "$ROOTFS/etc/systemd/system/$target.wants"
+            ln -sf "../$name" "$ROOTFS/etc/systemd/system/$target.wants/$name"
+        done
+        changed="$changed $name"
+    done
+    [ -n "$changed" ] || return 0
+    rootfs_close
+    systemctl daemon-reload
+    for name in $changed; do
+        systemctl restart "$name" || warn "couldn't start $name"
+    done
+}
+
 nix_mounted() {
     grep -q ' /nix ' /proc/mounts
 }
