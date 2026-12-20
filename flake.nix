@@ -15,8 +15,10 @@
     # Verovio is a git submodule
     rescoreable = { url = "git+https://github.com/cyprienruffino/reScoreable?submodules=1"; flake = false; };
     recrossable = { url = "github:cyprienruffino/recrossable"; flake = false; };
-    # reTerm builds with its own flake, at its own nixpkgs (zig, ghostty)
-    reterm.url = "github:cyprienruffino/reTerm";
+    # reTerm, and the libraries it's built on (lib/default.nix). Not
+    # published yet: the local checkouts
+    reterm = { url = "git+file:///home/cyprien/dev/reTerm"; flake = false; };
+    rmlib-paper-pro = { url = "git+file:///home/cyprien/dev/rMlib-Paper-Pro"; flake = false; };
 
     # Vellum's package recipes (VELBUILDs), imported by lib/vellum through
     # vellum/index.json: regenerate it with vellum/import.sh when bumping this

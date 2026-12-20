@@ -82,48 +82,98 @@ pub=$(cat "$KEYS/signing-key.pub")
 traces=$DIR/build-trace
 [ -f "$traces/nix-cache-info" ] || printf 'StoreDir: /nix/store\n' > "$traces/nix-cache-info"
 
-step "Evaluating $config#homeConfigurations.$name"
-nix eval --impure --json --expr \
-    "(import $LIB/packages.nix { config = \"$config\"; name = \"$name\"; }).plan" > "$DIR/plan.json"
+# What this PC published, by native derivation: {drv: {out: path}}. A
+# library's dependents link against its published path, so it's published
+# first: each round publishes what has its content-addressed inputs
+# published, and evaluates the cross builds again with them.
+record=$DIR/published.json
+[ -f "$record" ] || echo '{}' > "$record"
+evaluate() {
+    nix eval --impure --json --expr \
+        "(import $LIB/packages.nix { config = \"$config\"; name = \"$name\"; published = $record; }).plan" > "$DIR/plan.json"
+}
 plan() { python3 -I -c 'import json, sys; v = json.load(open(sys.argv[1]))
 for k in sys.argv[2:]: v = v[k]
 print("\n".join(v) if isinstance(v, dict) else v)' "$DIR/plan.json" "$@"; }
+recorded() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]][sys.argv[3]])' "$record" "$@" 2>/dev/null; }
+
+step "Evaluating $config#homeConfigurations.$name"
+evaluate
 generation=$(plan generation)
 nixpkgs=$(plan nixpkgs)
 nix derivation show -r "$generation" > "$DIR/show.json"
 
-# The packages to publish: those of the generation's closure
-published=()
+# The packages to publish: reNix's of the generation's closure
+todo=()
 for pkg in $(plan packages); do
     drv=$(plan packages "$pkg" drvPath)
     python3 -I -c 'import json, os, sys; sys.exit(os.path.basename(sys.argv[2]) not in json.load(open(sys.argv[1]))["derivations"])' \
-        "$DIR/show.json" "$drv" || continue
+        "$DIR/show.json" "$drv" && todo+=("$pkg")
+done
+
+# publish PKG: cross-compiles it and publishes it, if its content-addressed
+# inputs are published (else returns 1)
+publish() {
+    local pkg=$1 drv key out cross resolved
+    drv=$(plan packages "$pkg" drvPath)
+    key=$(basename "$drv")
+
+    # Its inputs' paths, which its derivation leaves out: downloads', from
+    # Nix, and content-addressed inputs' as published, with the placeholders
+    # it refers to them by
+    : > "$DIR/inputs.txt"
+    while read -r dep output; do
+        echo "$dep $output $(nix-store -q --outputs "/nix/store/$dep") -" >> "$DIR/inputs.txt"
+    done < <(python3 -I "$LIB/resolve.py" --fixed-inputs "$DIR/show.json" "$key")
+    while read -r dep output; do
+        out=$(recorded "$dep" "$output") || return 1
+        echo "$dep $output $out $(nix eval --raw --impure --expr \
+            "builtins.unsafeDiscardStringContext (builtins.outputOf (builtins.storePath \"/nix/store/$dep\") \"$output\")")" \
+            >> "$DIR/inputs.txt"
+    done < <(python3 -I "$LIB/resolve.py" --ca-inputs "$DIR/show.json" "$key")
+    python3 -I -c '
+import json, sys
+inputs = {}
+for line in open(sys.argv[1]):
+    dep, output, path, placeholder = line.split()
+    inputs.setdefault(dep, {})[output] = {"path": path} | ({} if placeholder == "-" else {"placeholder": placeholder})
+json.dump(inputs, open(sys.argv[2], "w"))' "$DIR/inputs.txt" "$DIR/inputs.json"
 
     step "Cross-compiling $pkg"
     cross=$(nix build --no-link --print-out-paths "$(plan packages "$pkg" cross)^out")
-
-    # The key of its build trace: the native derivation, resolved, with its
-    # downloads' paths (reNix's packages have no other content-addressed
-    # inputs)
-    python3 -I "$LIB/resolve.py" --fixed-inputs "$DIR/show.json" "$(basename "$drv")" \
-        | while read -r dep output; do
-            echo "$dep $output $(nix-store -q --outputs "/nix/store/$dep")"
-        done | python3 -I -c '
-import json, sys
-inputs = {}
-for line in sys.stdin:
-    dep, output, path = line.split()
-    inputs.setdefault(dep, {})[output] = {"path": path}
-json.dump(inputs, sys.stdout)' > "$DIR/inputs.json"
-    resolved=$(python3 -I "$LIB/resolve.py" "$DIR/show.json" "$(basename "$drv")" "$DIR/inputs.json" \
+    # The key of its build trace: the native derivation, resolved
+    resolved=$(python3 -I "$LIB/resolve.py" "$DIR/show.json" "$key" "$DIR/inputs.json" \
         | nix derivation add --dry-run)
     # Its CA path: Nix hashes a CA copy of the cross build, as it would the
     # native build's output
     out=$(nix build --impure --no-link --print-out-paths --file "$LIB/copy.nix" \
         --argstr path "$cross" --argstr name "$(plan packages "$pkg" name)" --arg nixpkgs "$nixpkgs")
     python3 -I "$LIB/sign-trace.py" "$traces" "$KEYS/signing-key" "$resolved" "$out"
-    published+=("$out")
+    python3 -I -c '
+import json, sys
+r = json.load(open(sys.argv[1]))
+r[sys.argv[2]] = {"out": sys.argv[3]}
+json.dump(r, open(sys.argv[1], "w"), indent=1, sort_keys=True)' "$record" "$key" "$out"
     echo "    $out"
+}
+
+published=()
+while [ ${#todo[@]} -gt 0 ]; do
+    left=()
+    for pkg in "${todo[@]}"; do
+        key=$(basename "$(plan packages "$pkg" drvPath)")
+        if out=$(recorded "$key" out) && nix path-info "$out" >/dev/null 2>&1; then
+            echo "$pkg: published already, $out"
+        elif ! publish "$pkg"; then
+            left+=("$pkg")
+            continue
+        fi
+        published+=("$(recorded "$key" out)")
+    done
+    [ ${#left[@]} -lt ${#todo[@]} ] || { echo "Can't publish ${left[*]}: their inputs aren't reNix's" >&2; exit 1; }
+    todo=("${left[@]}")
+    # Their dependents' cross builds, against the libraries just published
+    [ ${#todo[@]} -eq 0 ] || evaluate
 done
 
 if [ ${#published[@]} -gt 0 ]; then

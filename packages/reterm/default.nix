@@ -1,4 +1,5 @@
-# reTerm, the terminal, from its own flake: a native (qtfb) AppLoad app
-{ src, stdenv, ... }:
+# reTerm, the terminal: a native (qtfb) AppLoad app, on rMlib-Paper-Pro and
+# ghostty-vt (reNix's libraries)
+{ callPackage, src, ... }:
 
-src.packages.${stdenv.hostPlatform.system}.reterm
+callPackage "${src}/package.nix" { }
