@@ -17,7 +17,10 @@ let
     let
       scope = pkgs // libraries // {
         mkAppLoadApp = import ./appload-app.nix { inherit lib pkgs qtPkgs; };
-        mkXoviExtension = import ./xovi-extension.nix { inherit lib qtPkgs; };
+        # nixpkgs-qt: the tablet's Qt version (moc, rcc, headers)
+        inherit qtPkgs;
+        mkXochitlLibrary = import ./xochitl-library.nix { inherit lib qtPkgs; };
+        mkXoviExtension = import ./xovi-extension.nix { inherit lib qtPkgs; inherit (scope) mkXochitlLibrary; };
         src = entry.src or null;
         callPackage = lib.callPackageWith scope;
       };
@@ -97,6 +100,11 @@ in
   inherit appRecipe xoviRecipe;
 
   inherit contentAddressed;
+
+  # build { pkgs; qtPkgs; libraries; } entry: one remarkable.packages entry,
+  # built with pkgs (e.g. to try a recipe cross-compiled: cross.pkgs and
+  # crossQt.pkgs)
+  inherit build;
 
   # cross.callPackage f args: f built for the tablets on an x86_64 PC,
   # byte-identical to its native build (lib/cross.nix); crossQt, the same

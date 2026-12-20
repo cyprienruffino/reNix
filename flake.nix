@@ -32,6 +32,10 @@
       };
     });
 
+    # The catalogue (catalogue/), as remarkable.packages entries: reNix's CI
+    # builds and caches them, and modules/ installs them
+    renixPackages = import ./catalogue;
+
     # Everything in modules/, for a tablet's home-manager configuration
     homeModules.default = {
       imports = [ ./modules ];
