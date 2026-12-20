@@ -9,7 +9,7 @@
 #
 #   --host HOST    the tablet, over SSH (root@10.11.99.1 over USB)
 #   --config DIR   the config flake (default: the current directory)
-#   --name NAME    its homeConfigurations entry (default: root)
+#   --name NAME    its homeConfigurations entry (default: root@<its hostname>)
 #
 # Everything runs on the tablets' Nix version, pinned below, against a store
 # of its own in ~/.cache/renix/deploy, with content-addressed derivations
@@ -28,13 +28,13 @@ reNix's packages it uses, pushes them, and has the tablet switch to it.
 
   --host HOST    the tablet, over SSH (root@10.11.99.1 over USB)
   --config DIR   the config flake (default: the current directory)
-  --name NAME    its homeConfigurations entry (default: root)
+  --name NAME    its homeConfigurations entry (default: root@<its hostname>)
 USAGE
 }
 
 host=
 config=.
-name=root
+name=
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -47,6 +47,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$host" ] || { echo "--host is required (see --help)" >&2; exit 1; }
 config=$(realpath "$config")
+[ -n "$name" ] || name=root@$(ssh "$host" uname -n)
 
 NIX_REF="github:NixOS/nix/2.36.1#nix^out"
 LIB=$RENIX_DEPLOY_LIB
