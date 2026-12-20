@@ -58,7 +58,9 @@ in
     package = lib.mkDefault pkgs.nix;
     settings = {
       build-users-group = "";
-      experimental-features = [ "nix-command" "flakes" ];
+      # ca-derivations: reNix's packages are content-addressed, so a PC can
+      # publish its cross builds of them (deploy/)
+      experimental-features = [ "nix-command" "flakes" "ca-derivations" ];
     };
   };
 }

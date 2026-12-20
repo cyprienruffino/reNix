@@ -13,6 +13,7 @@
 
 let
   inherit (qtPkgs.qt6) qtbase qtdeclarative;
+  moc = "${qtPkgs.buildPackages.qt6.qtbase}/libexec/moc"; # runs on the build machine
   includes = lib.concatMapStringsSep " " (dir: "-I${dir}") ([
     "${qtbase}/include"
     "${qtdeclarative}/include"
@@ -30,7 +31,7 @@ qtPkgs.stdenv.mkDerivation ((removeAttrs args [ "qtModules" ]) // {
   buildPhase = args.buildPhase or ''
     runHook preBuild
     for header in $(grep -l Q_OBJECT *.h || true); do
-      ${qtbase}/libexec/moc "$header" -o "moc_''${header%.h}.cpp"
+      ${moc} "$header" -o "moc_''${header%.h}.cpp"
     done
     $CXX -std=c++17 -O2 -fPIC -shared -DQT_NO_DEBUG ${includes} \
       -o ${pname}.so *.cpp
@@ -38,7 +39,7 @@ qtPkgs.stdenv.mkDerivation ((removeAttrs args [ "qtModules" ]) // {
     # Qt's symbols are left undefined on purpose; undefined symbols of the
     # extension's own classes (a header moc missed) would only fail when
     # xochitl loads it, crashing xochitl. Catch them here.
-    if nm -D -C --undefined-only ${pname}.so \
+    if $NM -D -C --undefined-only ${pname}.so \
       | grep -E "vtable for [A-PR-Za-z][A-Za-z0-9_]*$| [A-PR-Za-z][A-Za-z0-9_]*::staticMetaObject$"; then
       echo "Undefined symbols of the extension's own classes" >&2
       exit 1

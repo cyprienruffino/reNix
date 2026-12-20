@@ -2,7 +2,9 @@
 # is byte-identical to its native aarch64 build (experiments/ca): the PC
 # then publishes it as the native, content-addressed, derivation's output.
 #
-#   (reNix.lib.cross).callPackage ./package.nix { }
+#   (import ./cross.nix { inherit lib nixpkgs; }).callPackage ./package.nix { }
+#
+# (reNix.lib.cross, for reNix's nixpkgs; lib.crossQt, for nixpkgs-qt)
 #
 # It differs from nixpkgs' own cross-compiling (pkgsCross) in what a package
 # links against: the native aarch64 packages (from cache.nixos.org), not
@@ -44,7 +46,9 @@ let
     allowedRequisites = null;
   };
 
-  # Each native package, spliced: as a build tool, the PC's own
+  # Each native package, spliced: as a build tool, the PC's own. Functions
+  # (fetchurl, runCommand...) are the PC's too, so what they make builds
+  # there; package sets (qt6...) stay native, to link against.
   splice =
     name: pkg:
     if lib.isDerivation pkg then
@@ -55,11 +59,14 @@ let
           hostTarget = pkg;
         };
       }
+    else if lib.isFunction pkg then
+      crossPkgs.${name} or pkg
     else
       pkg;
   pkgs = lib.mapAttrs splice native // {
     inherit stdenv;
     buildPackages = bp;
+    callPackage = lib.callPackageWith pkgs;
   };
 in
 {

@@ -1,8 +1,10 @@
 # renix-deploy, as a package for any system (see deploy.sh)
-{ writeShellApplication, openssh }:
+{ writeShellApplication, openssh, gnutar, python3 }:
 
 writeShellApplication {
   name = "renix-deploy";
-  runtimeInputs = [ openssh ];
+  # Python signs the build trace entries (sign-trace.py)
+  runtimeInputs = [ openssh gnutar (python3.withPackages (p: [ p.pynacl ])) ];
+  runtimeEnv.RENIX_DEPLOY_LIB = ./.;
   text = builtins.readFile ./deploy.sh;
 }

@@ -54,7 +54,7 @@ nix derivation show -r "$drv" > "$DIR/show.json"
 
 # Its content-addressed inputs: for each, the placeholder its derivation
 # refers to it by, from Nix, and its published path
-python3 -I "$HERE/resolve.py" --ca-inputs "$DIR/show.json" "$(basename "$drv")" > "$DIR/ca-inputs.txt"
+python3 -I "$HERE/../../deploy/resolve.py" --ca-inputs "$DIR/show.json" "$(basename "$drv")" > "$DIR/ca-inputs.txt"
 : > "$DIR/ca-inputs-full.txt"
 while read -r dep output; do
   placeholder=$(nix eval --raw --impure --expr \
@@ -72,12 +72,12 @@ for line in open(sys.argv[1]):
 json.dump(ca, open(sys.argv[2], "w"))' "$DIR/ca-inputs-full.txt" "$DIR/ca-inputs.json"
 
 # The key of its build trace: the derivation resolved
-resolved=$(python3 -I "$HERE/resolve.py" "$DIR/show.json" "$(basename "$drv")" "$DIR/ca-inputs.json" \
+resolved=$(python3 -I "$HERE/../../deploy/resolve.py" "$DIR/show.json" "$(basename "$drv")" "$DIR/ca-inputs.json" \
   | nix derivation add --dry-run)
 
 # The CA path: a content-addressed copy of the cross build, which Nix hashes
 # as it would the native build's output
-out=$(nix build --impure --no-link --print-out-paths --file "$HERE/copy.nix" \
+out=$(nix build --impure --no-link --print-out-paths --file "$HERE/../../deploy/copy.nix" \
   --argstr path "$CROSS" --argstr name "$name" --arg nixpkgs "$nixpkgs")
 
 # The cache: NARs and narinfos from Nix (a binary cache holds whole
@@ -87,7 +87,7 @@ nix copy --to "file://$CACHE" "$out"
 # (Python runs from the PC's own store: the private one's paths can't run)
 python=$(command nix build --no-link --print-out-paths --impure --expr \
   "(import (builtins.getFlake \"$RENIX\").inputs.nixpkgs { }).python3.withPackages (p: [ p.pynacl ])")
-"$python/bin/python3" -I "$HERE/sign-trace.py" "$CACHE" "$KEY" "$resolved" "$out"
+"$python/bin/python3" -I "$HERE/../../deploy/sign-trace.py" "$CACHE" "$KEY" "$resolved" "$out"
 
 # For its dependents
 python3 -I -c '

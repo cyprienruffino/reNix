@@ -34,19 +34,19 @@ Answer, for reChords (2026-12-19) and reScoreable (2026-12-20): **yes**.
    command for it. Everything runs on the tablets' Nix version (2.36.1,
    pinned from its release) against a store of its own, with
    `ca-derivations` enabled there only: the PC's own Nix is never changed.
-   - *The CA path*: `copy.nix`, a content-addressed derivation that copies
+   - *The CA path*: `deploy/copy.nix`, a content-addressed derivation that copies
      the cross build under the native build's name, turning the cross
      build's own path into its output's. Nix hashes it as it would the native
      output, self-references included.
    - *The key*: Nix 2.36 keys build traces by the *resolved* derivation,
      each input derivation replaced by its output paths in `inputs.srcs`.
-     `resolve.py` does that replacement on `nix derivation show -r`'s JSON
+     `deploy/resolve.py` does that replacement on `nix derivation show -r`'s JSON
      (input-addressed inputs only), and `nix derivation add --dry-run` gives
      the path.
    - *The cache*: `nix copy --to file://...`, which writes the NARs and
      narinfos (`CA: fixed:r:sha256:...`, no signature needed).
    - *The build trace entry*, "the output of this resolved derivation is that
-     path": `sign-trace.py`. Nix has no command to add an entry for a
+     path": `deploy/sign-trace.py`. Nix has no command to add an entry for a
      derivation it didn't build (`nix store build-trace` only reads and
      deletes; `nix store submit-output` works only inside a build), so it's
      written as `build-trace-v2/<resolved drv>/out.doi`,
@@ -95,7 +95,7 @@ dependency order:
 - An app's native derivation refers to its library's output by a
   *placeholder*: resolving it replaces the placeholder with the path.
   Nix gives the placeholder (`builtins.outputOf`, `dynamic-derivations`
-  enabled in the private store only), and `resolve.py` replaces it, as
+  enabled in the private store only), and `deploy/resolve.py` replaces it, as
   Nix's own resolution does.
 - `verify.sh` on the app: a fresh store substitutes rMlib through its entry,
   resolves the app itself, and finds the app's entry under the key

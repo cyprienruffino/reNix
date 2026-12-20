@@ -18,7 +18,12 @@ pkgs.stdenv.mkDerivation ((removeAttrs args [ "nativeBuildInputs" "cmakeFlags" "
   version = args.version or "unstable-${src.lastModifiedDate or "0"}";
 
   nativeBuildInputs = [ pkgs.cmake pkgs.ninja ] ++ args.nativeBuildInputs or [ ];
-  cmakeFlags = [ "-DRCC_EXECUTABLE=${qtPkgs.qt6.qtbase}/libexec/rcc" ] ++ args.cmakeFlags or [ ];
+  # Qt's build tools run on the build machine: rcc (of the tablet's Qt
+  # version), and, cross-compiling, those of the Qt an app links against
+  cmakeFlags = [ "-DRCC_EXECUTABLE=${qtPkgs.buildPackages.qt6.qtbase}/libexec/rcc" ]
+    ++ lib.optional (pkgs.stdenv.buildPlatform != pkgs.stdenv.hostPlatform)
+      "-DQT_HOST_PATH=${pkgs.buildPackages.qt6.qtbase}"
+    ++ args.cmakeFlags or [ ];
 
   passthru = { appId = manifest.id; } // args.passthru or { };
   meta = {
