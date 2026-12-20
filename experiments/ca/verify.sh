@@ -11,7 +11,7 @@
 # Nix fetches them before it looks for a CA derivation's output.
 set -euo pipefail
 
-NIX_REF="github:NixOS/nix/2.36.1#nix^out"
+NIX_REF="github:NixOS/nix/$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$(dirname "$0")/../../nix.json")#nix^out"
 CACHE=$(realpath "$1") PUB=$(cat "$2")
 shift 2
 DIR=$(mktemp -d "${TMPDIR:-/tmp}/renix-verify.XXXXXX")

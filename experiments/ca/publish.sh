@@ -21,7 +21,7 @@
 # may not even accept them: 2.34 hashes self-references differently).
 set -euo pipefail
 
-NIX_REF="github:NixOS/nix/2.36.1#nix^out"
+NIX_REF="github:NixOS/nix/$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$(dirname "$0")/../../nix.json")#nix^out"
 HERE=$(cd "$(dirname "$0")" && pwd)
 RENIX=git+file://$(cd "$HERE/../.." && pwd)
 CACHE=$(realpath -m "$1") KEY=$(realpath "$2") FILE=$(realpath "$3") CROSS_ATTR=$4 NATIVE_ATTR=$5

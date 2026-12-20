@@ -55,6 +55,9 @@ in
   '';
 
   nix = {
+    # Only checks the generated nix.conf: the tablet runs the Nix the
+    # installer put in its profile (nix.json's version, newer than nixpkgs'
+    # and needed for content-addressed paths), which home-manager leaves alone
     package = lib.mkDefault pkgs.nix;
     settings = {
       build-users-group = "";

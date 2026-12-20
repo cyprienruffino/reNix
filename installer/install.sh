@@ -19,8 +19,11 @@ set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
 
-NIX_VERSION=2.36.1
-NIX_SHA256=ca50328973f037ebb2be99c06929b460c225360d400a41c7d31ea005138333ec
+# The tablets' Nix version, also the PC tooling's: ../nix.json
+nix_json() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$HERE/../nix.json"; }
+NIX_VERSION=$(nix_json version)
+NIX_SHA256=$(nix_json aarch64-linux-tarball-sha256)
+[ -n "$NIX_VERSION" ] && [ -n "$NIX_SHA256" ] || die "can't read $HERE/../nix.json"
 NIX_URL=https://releases.nixos.org/nix/nix-$NIX_VERSION/nix-$NIX_VERSION-aarch64-linux.tar.xz
 
 TARBALL=

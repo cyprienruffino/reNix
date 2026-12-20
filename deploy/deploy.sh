@@ -11,13 +11,13 @@
 #   --config DIR   the config flake (default: the current directory)
 #   --name NAME    its homeConfigurations entry (default: root@<its hostname>)
 #
-# Everything runs on the tablets' Nix version, pinned below, against a store
+# Everything runs on the tablets' Nix version (nix.json), against a store
 # of its own in ~/.cache/renix/deploy, with content-addressed derivations
 # enabled there only: the PC's own Nix only fetches that version. The PC's
 # key is in ~/.config/renix (made on first use).
 #
 # Set by the package: RENIX_DEPLOY_LIB (this folder: copy.nix, resolve.py,
-# sign-trace.py, packages.nix).
+# sign-trace.py, packages.nix) and RENIX_NIX_VERSION (from nix.json).
 
 usage() {
     cat <<'USAGE'
@@ -49,7 +49,7 @@ done
 config=$(realpath "$config")
 [ -n "$name" ] || name=root@$(ssh "$host" uname -n)
 
-NIX_REF="github:NixOS/nix/2.36.1#nix^out"
+NIX_REF="github:NixOS/nix/$RENIX_NIX_VERSION#nix^out"
 LIB=$RENIX_DEPLOY_LIB
 DIR=${XDG_CACHE_HOME:-$HOME/.cache}/renix/deploy
 KEYS=${XDG_CONFIG_HOME:-$HOME/.config}/renix
