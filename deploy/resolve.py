@@ -3,30 +3,34 @@
 # to a content-addressed input's output by its placeholder, the placeholder
 # becomes that output's path.
 #
-#   resolve.py SHOW_JSON DRV [CA_INPUTS_JSON]
+#   resolve.py SHOW_JSON DRV [INPUTS_JSON]
 #   resolve.py --ca-inputs SHOW_JSON DRV
+#   resolve.py --fixed-inputs SHOW_JSON DRV
 #
-# SHOW_JSON is `nix derivation show -r DRV`'s. CA_INPUTS_JSON gives each
-# content-addressed input's outputs, {drv: {output: {placeholder, path}}}:
-# the placeholder from Nix (builtins.outputOf), the path as published.
-# --ca-inputs lists those inputs, "drv output" per line.
+# SHOW_JSON is `nix derivation show -r DRV`'s, which leaves out the paths
+# of content-addressed outputs, fixed (downloads) or floating. INPUTS_JSON
+# gives them for DRV's inputs, {drv: {output: {path, placeholder?}}}: a
+# fixed output's from Nix (nix-store -q --outputs), a floating one's as
+# published, with the placeholder Nix refers to it by (builtins.outputOf).
+# --ca-inputs and --fixed-inputs list those inputs, "drv output" per line.
 import json, os, sys
 
-ca_mode = sys.argv[1] == "--ca-inputs"
-args = sys.argv[2:] if ca_mode else sys.argv[1:]
+mode = sys.argv[1] if sys.argv[1].startswith("--") else None
+args = sys.argv[2:] if mode else sys.argv[1:]
 show, drv = json.load(open(args[0]))["derivations"], args[1]
 d = show[drv]
 
-def ca_outputs():
+def ca_outputs(fixed):
     for dep, want in d["inputs"]["drvs"].items():
         if want["dynamicOutputs"]:
             sys.exit(f"{dep}: dynamic outputs are not supported")
         for o in want["outputs"]:
-            if show[dep]["outputs"][o].get("path") is None:
+            out = show[dep]["outputs"][o]
+            if out.get("path") is None and ("hash" in out) == fixed:
                 yield dep, o
 
-if ca_mode:
-    for dep, o in ca_outputs():
+if mode in ("--ca-inputs", "--fixed-inputs"):
+    for dep, o in ca_outputs(mode == "--fixed-inputs"):
         print(dep, o)
     sys.exit()
 
@@ -39,8 +43,9 @@ for dep, want in d["inputs"]["drvs"].items():
             try:
                 path = ca[dep][o]["path"]
             except KeyError:
-                sys.exit(f"{dep}^{o} is content-addressed and unpublished")
-            rewrites[ca[dep][o]["placeholder"]] = path
+                sys.exit(f"{dep}^{o}: its path is missing (unpublished?)")
+            if "placeholder" in ca[dep][o]:
+                rewrites[ca[dep][o]["placeholder"]] = path
         srcs.add(os.path.basename(path))
 
 def rewrite(s):

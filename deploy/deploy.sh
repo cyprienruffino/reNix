@@ -69,7 +69,9 @@ substituters = daemon?trusted=true&priority=10 https://cache.nixos.org
 trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
 EOF
 pnix=$(command nix build --no-link --print-out-paths "$NIX_REF")/bin/nix
-nix() { NIX_CONF_DIR=$DIR/etc NIX_USER_CONF_FILES=$DIR/etc/nix.conf XDG_CACHE_HOME=$DIR/cache "$pnix" "$@"; }
+pnixenv() { NIX_CONF_DIR=$DIR/etc NIX_USER_CONF_FILES=$DIR/etc/nix.conf XDG_CACHE_HOME=$DIR/cache "$@"; }
+nix() { pnixenv "$pnix" "$@"; }
+nix-store() { pnixenv "${pnix%/nix}/nix-store" "$@"; }
 
 if [ ! -f "$KEYS/signing-key" ]; then
     step "Making this PC's signing key, in $KEYS"
@@ -100,9 +102,21 @@ for pkg in $(plan packages); do
     step "Cross-compiling $pkg"
     cross=$(nix build --no-link --print-out-paths "$(plan packages "$pkg" cross)^out")
 
-    # The key of its build trace: the native derivation, resolved (reNix's
-    # packages have no content-addressed inputs)
-    resolved=$(python3 -I "$LIB/resolve.py" "$DIR/show.json" "$(basename "$drv")" | nix derivation add --dry-run)
+    # The key of its build trace: the native derivation, resolved, with its
+    # downloads' paths (reNix's packages have no other content-addressed
+    # inputs)
+    python3 -I "$LIB/resolve.py" --fixed-inputs "$DIR/show.json" "$(basename "$drv")" \
+        | while read -r dep output; do
+            echo "$dep $output $(nix-store -q --outputs "/nix/store/$dep")"
+        done | python3 -I -c '
+import json, sys
+inputs = {}
+for line in sys.stdin:
+    dep, output, path = line.split()
+    inputs.setdefault(dep, {})[output] = {"path": path}
+json.dump(inputs, sys.stdout)' > "$DIR/inputs.json"
+    resolved=$(python3 -I "$LIB/resolve.py" "$DIR/show.json" "$(basename "$drv")" "$DIR/inputs.json" \
+        | nix derivation add --dry-run)
     # Its CA path: Nix hashes a CA copy of the cross build, as it would the
     # native build's output
     out=$(nix build --impure --no-link --print-out-paths --file "$LIB/copy.nix" \
