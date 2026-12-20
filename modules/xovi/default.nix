@@ -39,13 +39,15 @@ in
   config = lib.mkIf (enabled != { }) {
     home.file = lib.mapAttrs' (name: ext: lib.nameValuePair (extFile name) {
       source = "${ext.package}/${name}.so";
+      force = true; # what's there is moved aside below
       onChange = ''noteEcho "xovi extension ${name} changed: run ~/xovi/start to load it (restarts xochitl)"'';
     }) enabled;
 
-    home.activation.renixXoviReplace = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+    # After the checks, before the links (as AppLoad apps)
+    home.activation.renixXoviReplace = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
       for name in ${lib.escapeShellArgs (lib.attrNames enabled)}; do
         file="$HOME/xovi/extensions.d/$name.so"
-        if [ -e "$file" ] && [ ! -L "$file" ]; then
+        if { [ -e "$file" ] || [ -L "$file" ]; } && ! renixIsHmLink "$file"; then
           aside="$HOME/.local/state/renix/replaced/$name.so-$(date +%Y%m%d-%H%M%S)"
           noteEcho "Moving the existing $file aside, to $aside"
           run mkdir -p "$HOME/.local/state/renix/replaced"

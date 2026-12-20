@@ -59,7 +59,7 @@ in
 
     # Hooks run as Vellum runs them, also once every package is removed; old
     # paths stay in the store as long as the previous generation does
-    home.activation.renixVellumBefore = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+    home.activation.renixVellumBefore = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
       renixVellumHook() { # path hook
         if [ -x "$1/share/renix/vellum/hooks/$2" ]; then
           noteEcho "Vellum: $2 for $(basename "$1")"

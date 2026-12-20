@@ -17,15 +17,39 @@ in
 
   programs.home-manager.enable = lib.mkDefault true;
 
+  # For reNix's activation steps: whether a path is one of home-manager's
+  # links (into a generation's home-manager-files)
+  home.activation.renixLib = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+    renixIsHmLink() {
+      [ -L "$1" ] && case "$(readlink "$1")" in
+        /nix/store/*-home-manager-files/*) return 0 ;;
+      esac
+      return 1
+    }
+  '';
+
   # The installer's own nix.conf, if it left one, makes way for this one.
-  # Until home-manager links the new one, the Nix that installs the profile
-  # would see no nix.conf and look for nixbld build users: it gets the
-  # setting from the environment instead.
-  home.activation.renixNixConf = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-    conf="$HOME/.config/nix/nix.conf"
-    if [ -f "$conf" ] && [ ! -L "$conf" ] \
-      && [ "$(cat "$conf")" = ${lib.escapeShellArg (lib.removeSuffix "\n" installerNixConf)} ]; then
-      run rm "$conf"
+  # Any other nix.conf stops the switch, as home-manager's own check would:
+  # it's skipped for this file (force), which is replaced below.
+  xdg.configFile."nix/nix.conf".force = true;
+  home.activation.renixNixConfCheck = lib.hm.dag.entryBetween [ "checkLinkTargets" ] [ "renixLib" ] ''
+    renixNixConf="$HOME/.config/nix/nix.conf"
+    renixInstallerNixConf() {
+      [ -f "$renixNixConf" ] && [ ! -L "$renixNixConf" ] \
+        && [ "$(cat "$renixNixConf")" = ${lib.escapeShellArg (lib.removeSuffix "\n" installerNixConf)} ]
+    }
+    if { [ -e "$renixNixConf" ] || [ -L "$renixNixConf" ]; } \
+      && ! renixIsHmLink "$renixNixConf" && ! renixInstallerNixConf; then
+      errorEcho "Existing file '$renixNixConf' would be clobbered: move it away, or merge it into nix.settings"
+      exit 1
+    fi
+  '';
+  # After the checks. Until home-manager links the new nix.conf, the Nix that
+  # installs the profile would see none and look for nixbld build users: it
+  # gets the setting from the environment instead.
+  home.activation.renixNixConf = lib.hm.dag.entryBetween [ "installPackages" "linkGeneration" ] [ "writeBoundary" ] ''
+    if renixInstallerNixConf; then
+      run rm "$renixNixConf"
     fi
     export NIX_CONFIG="build-users-group ="$'\n'"''${NIX_CONFIG:-}"
   '';

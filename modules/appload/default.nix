@@ -36,13 +36,17 @@ in
   };
 
   config = lib.mkIf (enabled != { }) {
+    # What's already there is moved aside below, so home-manager's own check
+    # needn't refuse it (force)
     home.file = lib.mapAttrs' (name: app:
-      lib.nameValuePair (appDir name) { source = app.package; }) enabled;
+      lib.nameValuePair (appDir name) { source = app.package; force = true; }) enabled;
 
-    home.activation.renixAppLoadReplace = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+    # After the checks (writeBoundary), so a switch that fails them changes
+    # nothing; before the links are made
+    home.activation.renixAppLoadReplace = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
       for name in ${lib.escapeShellArgs (lib.attrNames enabled)}; do
         dir="$HOME/${appDir "$name"}"
-        if [ -e "$dir" ] && [ ! -L "$dir" ]; then
+        if { [ -e "$dir" ] || [ -L "$dir" ]; } && ! renixIsHmLink "$dir"; then
           aside="$HOME/.local/state/renix/replaced/$name-$(date +%Y%m%d-%H%M%S)"
           noteEcho "Moving the existing $dir aside, to $aside"
           run mkdir -p "$HOME/.local/state/renix/replaced"
