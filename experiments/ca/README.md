@@ -80,6 +80,31 @@ reScoreable's cross build is byte-identical to its QEMU build (same NAR
 hash). The cross build took 27 minutes on 2 cores; under QEMU it was most
 of a 2.5 h batch with reCrossable and rm-sdk.
 
+## Chains (2026-12-20)
+
+`chain.nix`: rMlib-Paper-Pro and an app built on it (its example,
+rmlib-hello), both content-addressed, both cross-compiled with
+`reNix.lib.cross` and published. Nix fetches a CA derivation's inputs before
+its output, so every input no cache has must be published too, in
+dependency order:
+
+- An app's cross build links against its library's **published CA path**,
+  as the native app links against the native library's (the same path, when
+  the builds are identical). `publish.sh` records each CA path in
+  `CACHE/renix-published.json`, and the expression reads it.
+- An app's native derivation refers to its library's output by a
+  *placeholder*: resolving it replaces the placeholder with the path.
+  Nix gives the placeholder (`builtins.outputOf`, `dynamic-derivations`
+  enabled in the private store only), and `resolve.py` replaces it, as
+  Nix's own resolution does.
+- `verify.sh` on the app: a fresh store substitutes rMlib through its entry,
+  resolves the app itself, and finds the app's entry under the key
+  `publish.sh` computed. Passed, building nothing.
+
+Cross builds run in the private store, where the published CA paths are:
+Nix 2.34 (the PC's) rejects 2.36's CA paths with self-references, since it
+hashes those differently.
+
 ## Gotchas
 
 - The tooling must run the tablets' Nix version: 2.34 and 2.36 give
@@ -98,8 +123,6 @@ of a 2.5 h batch with reCrossable and rm-sdk.
 
 ## Still open
 
-- Packages whose inputs are content-addressed too: resolving then needs their
-  realisations.
 - reTerm (Zig) and the xovi extensions.
 - Turning it into `renix-deploy`: pushing to the tablet directly, the
   realisation included, instead of a file cache.

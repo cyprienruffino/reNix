@@ -3,14 +3,17 @@
 # a fresh store that may not build anything and requires signatures gets
 # INSTALLABLE from the cache. A wrong path, key or signature fails here.
 #
-#   verify.sh CACHE PUBLIC_KEY_FILE INSTALLABLE
+#   verify.sh CACHE PUBLIC_KEY_FILE INSTALLABLE...
+#
+# INSTALLABLE... as publish.sh takes it.
 #
 # The derivation's build inputs are downloaded too (from cache.nixos.org):
 # Nix fetches them before it looks for a CA derivation's output.
 set -euo pipefail
 
 NIX_REF="github:NixOS/nix/2.36.1#nix^out"
-CACHE=$(realpath "$1") PUB=$(cat "$2") INSTALLABLE=$3
+CACHE=$(realpath "$1") PUB=$(cat "$2")
+shift 2
 DIR=$(mktemp -d "${TMPDIR:-/tmp}/renix-verify.XXXXXX")
 trap 'chmod -R u+w "$DIR"; rm -rf "$DIR"' EXIT
 
@@ -26,5 +29,5 @@ EOF
 NIX=$(nix build --no-link --print-out-paths "$NIX_REF")/bin/nix
 nix() { NIX_CONF_DIR=$DIR/etc NIX_USER_CONF_FILES=$DIR/etc/nix.conf XDG_CACHE_HOME=$DIR/cache "$NIX" "$@"; }
 
-nix build --no-link --print-out-paths "$INSTALLABLE"
-nix store build-trace info --json "$INSTALLABLE"
+nix build --impure --no-link --print-out-paths "$@"
+nix store build-trace info --impure --json "$@"
