@@ -64,7 +64,8 @@ mkdir -p "$DIR/etc" "$DIR/root" "$DIR/cache" "$DIR/build-trace" "$KEYS"
 cat > "$DIR/etc/nix.conf" <<EOF
 experimental-features = nix-command flakes ca-derivations dynamic-derivations
 store = local?root=$DIR/root
-substituters = https://cache.nixos.org
+# What the PC's own store has (sources, cross builds, toolchains) too
+substituters = daemon?trusted=true&priority=10 https://cache.nixos.org
 trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
 EOF
 pnix=$(command nix build --no-link --print-out-paths "$NIX_REF")/bin/nix
@@ -97,12 +98,7 @@ for pkg in $(plan packages); do
         "$DIR/show.json" "$drv" || continue
 
     step "Cross-compiling $pkg"
-    # (from the PC's store, if it has it already)
-    crossDrv=$(plan packages "$pkg" cross)
-    cross=$(nix derivation show "$crossDrv" | python3 -I -c 'import json, sys; print(next(iter(json.load(sys.stdin)["derivations"].values()))["outputs"]["out"]["path"])')
-    cross=/nix/store/$(basename "$cross")
-    nix copy --from daemon --no-check-sigs "$cross" 2>/dev/null \
-        || nix build --no-link "$crossDrv^out"
+    cross=$(nix build --no-link --print-out-paths "$(plan packages "$pkg" cross)^out")
 
     # The key of its build trace: the native derivation, resolved (reNix's
     # packages have no content-addressed inputs)
