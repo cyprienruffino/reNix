@@ -26,6 +26,18 @@ qtPkgs.stdenv.mkDerivation (args // {
   dontWrapQtApps = true;
   dontFixup = true;
 
+  # The reMarkable SDK's environment sets these, which plain Makefiles use
+  CFLAGS = args.CFLAGS or "-O2";
+  CXXFLAGS = args.CXXFLAGS or "-O2";
+
+  # GCC 14 made these errors; xovigen's glue (and upstream code built with
+  # the reMarkable SDK's compiler) relies on them being warnings
+  NIX_CFLAGS_COMPILE = toString ([
+    "-Wno-error=int-conversion"
+    "-Wno-error=incompatible-pointer-types"
+    "-Wno-error=implicit-function-declaration"
+  ] ++ lib.toList (args.NIX_CFLAGS_COMPILE or [ ]));
+
   nativeBuildInputs = [ qtPkgs.buildPackages.patchelf ] ++ args.nativeBuildInputs or [ ];
 
   postInstall = (args.postInstall or "") + ''

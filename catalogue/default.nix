@@ -6,4 +6,8 @@
   xovi.recipe = ./xovi/package.nix;
   appload.recipe = ./appload/package.nix;
   qtfb-shim.recipe = ./qtfb-shim/package.nix;
+  qt-resource-rebuilder.recipe = ./qt-resource-rebuilder/package.nix;
+  framebuffer-spy.recipe = ./framebuffer-spy/package.nix;
+  qt-command-executor.recipe = ./qt-command-executor/package.nix;
+  xovi-message-broker.recipe = ./xovi-message-broker/package.nix;
 }
