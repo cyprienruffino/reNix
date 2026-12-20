@@ -113,6 +113,13 @@ first, then what links against them. The tablet still fetches build inputs
 (compilers, headers) from cache.nixos.org, but compiles none of them, and
 without a PC it builds the same packages natively, to the same paths.
 
+The tablet trusts the PCs that deploy to it: `renix-deploy` adds its key to
+`~/.local/state/renix/nix.conf` on the tablet, with the folder of build
+trace entries as a substituter, and the tablet's `nix.conf` includes that
+file. Whoever holds a trusted PC's key (`~/.config/renix/signing-key`) can
+give the tablet builds of their choosing, so keep it as safe as an SSH key;
+to stop trusting a PC, remove its key from that file.
+
 The PC's own Nix isn't touched: `renix-deploy` runs the tablets' Nix
 version ([nix.json](nix.json)) against a store of its own, in
 `~/.cache/renix/deploy`, with content-addressed derivations enabled there
