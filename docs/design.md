@@ -106,7 +106,7 @@ everything.
 | --- | --- | --- |
 | Standalone programs | CLI tools, reTerm, app backends | Nix's libraries, normally |
 | AppLoad QML apps | Dice, reChords | QML and `resources.rcc` run in xochitl's Qt; the backend is standalone |
-| Code loaded into xochitl | xovi, AppLoad, rm-sdk | the tablet's glibc (its dynamic linker), Qt headers of the tablet's version (6.10) |
+| Code loaded into xochitl | xovi, AppLoad, xochitl-helpers | the tablet's glibc (its dynamic linker), Qt headers of the tablet's version (6.10) |
 
 The third kind doesn't use Nix's libraries.
 `mkXoviExtension` links against the tablet's dynamic linker and leaves Qt
@@ -247,7 +247,7 @@ Decisions so far:
 - **Superseded (2026-12-20): no app sources in reNix.** The user's config
   has the app repos as its flake inputs and gives them to home-manager
   (`remarkable.appload.apps.<id>.src`). Each app's repo has its own
-  `package.nix` (reNix falls back to a plain `mkAppLoadApp`); rm-sdk has its
+  `package.nix` (reNix falls back to a plain `mkAppLoadApp`); rm-sdk (now xochitl-helpers) has its
   own repo; reTerm's flake has the module, which declares reTerm and its
   libraries. `renix-deploy` cross-compiles whatever a config declares in
   `remarkable.packages`.

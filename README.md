@@ -70,8 +70,8 @@ elsewhere (`~/.local/share/<app>`...) is never touched.
 ### xovi extensions
 
 ```nix
-remarkable.xovi.extensions.rm-sdk.src = inputs.rm-sdk;  # its source
-remarkable.xovi.extensions.other.package = myExt;       # $out/other.so
+remarkable.xovi.extensions.xochitl-helpers.src = inputs.xochitl-helpers;  # its source
+remarkable.xovi.extensions.other.package = myExt;                         # $out/other.so
 ```
 
 reNix builds an extension with its source's `package.nix`, which gets

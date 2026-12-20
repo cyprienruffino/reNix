@@ -1,6 +1,6 @@
 # xovi extensions, each linked into ~/xovi/extensions.d/<name>.so:
 #
-#   remarkable.xovi.extensions.rm-sdk.src = inputs.rm-sdk;     # its source
+#   remarkable.xovi.extensions.xochitl-helpers.src = inputs.xochitl-helpers;  # its source
 #   remarkable.xovi.extensions.other.package = <a package>;    # $out/other.so
 #
 # reNix builds an extension from its source's package.nix (remarkable.packages),
@@ -32,7 +32,7 @@ in
         src = lib.mkOption {
           type = lib.types.raw;
           default = null;
-          example = lib.literalExpression "inputs.rm-sdk";
+          example = lib.literalExpression "inputs.xochitl-helpers";
           description = "The extension's source (a flake input, a path), with a package.nix";
         };
         package = lib.mkOption {
