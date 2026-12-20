@@ -36,7 +36,11 @@ let
     published:
     let
       libraries = lib.mapAttrs (name: f: asNative name (cross.callPackage f { })) libraryFiles;
-      linked = lib.mapAttrs (name: drv: if published ? ${name} then builtins.storePath published.${name} else drv) libraries;
+      # (a published path, or a derivation that gives it)
+      linked = lib.mapAttrs (name: drv:
+        if !(published ? ${name}) then drv
+        else if lib.isDerivation published.${name} then published.${name}
+        else builtins.storePath published.${name}) libraries;
     in
     lib.mapAttrs asNative (import ../packages {
       inherit lib inputs;
@@ -59,7 +63,8 @@ in
   # crossPackagesWith published: those packages and libraries, cross-compiled
   # on an x86_64 PC (lib/cross.nix), each byte-identical to its native build
   # and under its name. Packages link against the libraries' published paths
-  # (published.<name>), which renix-deploy publishes first.
+  # (published.<name>: a path, or a derivation giving it), which renix-deploy
+  # publishes first.
   inherit crossPackagesWith;
 
   # The libraries' names
