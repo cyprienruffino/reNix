@@ -13,10 +13,12 @@
 #   --config DIR   the config flake (default: the current directory)
 #   --name NAME    its homeConfigurations entry (default: root@<its hostname>)
 #
-# Everything runs on the tablets' Nix version (nix.json), against a store
+# Publishing runs on the tablets' Nix version (nix.json), against a store
 # of its own in ~/.cache/renix/deploy, with content-addressed derivations
 # enabled there only: the PC's own Nix only fetches that version. The PC's
-# key is in ~/.config/renix (made on first use).
+# key is in ~/.config/renix (made on first use). Cross-compiling needs an
+# x86_64 Linux PC: elsewhere (macOS...), or with nothing for the PC to build,
+# it only copies the config, and the tablet builds what it must itself.
 #
 # Set by the package: RENIX_DEPLOY_LIB (this folder: copy.nix, resolve.py,
 # sign-trace.py, packages.nix), and from nix.json RENIX_NIX_VERSION,
@@ -56,7 +58,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 [ -n "$host" ] || { echo "--host is required (see --help)" >&2; exit 1; }
-config=$(realpath "$config")
+config=$(cd "$config" && pwd -P)
 [ -n "$name" ] || [ -n "$gc" ] || name=root@$(ssh "$host" uname -n)
 
 NIX_REF="github:NixOS/nix/$RENIX_NIX_VERSION#nix^out"
@@ -70,6 +72,57 @@ TRUST=/home/root/.local/state/renix/nix.conf # on the tablet
 tablet="ssh-ng://$host?remote-program=$TABLET_NIX/nix-daemon"
 
 step() { printf '\033[1m==> %s\033[0m\n' "$*"; }
+
+# The PC's own Nix, for what needs no building
+sysnix() { command nix --extra-experimental-features 'nix-command flakes' "$@"; }
+system=$(sysnix eval --raw --impure --expr builtins.currentSystem)
+
+# The tablet switches to the config, from SOURCE (the config, copied to
+# it), with the given extra substituters and keys: its nix.conf has them
+# only from the generation this switches to, the first time
+switch() {
+    local source=$1 substituters=$2 keys=$3
+    step "Switching $host to it"
+    # shellcheck disable=SC2029 # meant to expand here, on the PC
+    ssh "$host" "set -e
+      generation=\$($TABLET_NIX/nix build --no-link --print-out-paths \
+        --extra-experimental-features ca-derivations \
+        --extra-substituters '$substituters' \
+        --extra-trusted-public-keys '$keys' \
+        'path:$source#homeConfigurations.\"$name\".activationPackage')
+      \$generation/activate"
+}
+
+if [ -n "$gc" ]; then
+    # The tablet's store: what no generation it kept (modules/base) uses.
+    # Deleting many files is slow on its storage (minutes, after a while
+    # without): it runs there in the background, logged
+    step "Collecting garbage on $host, in the background"
+    # shellcheck disable=SC2029 # meant to expand here, on the PC
+    ssh "$host" "mkdir -p /home/root/.local/state/renix && nohup sh -c \"$TABLET_NIX/nix-store --gc; date\" \
+      > /home/root/.local/state/renix/gc.log 2>&1 < /dev/null &"
+    echo "    its result will be in ~/.local/state/renix/gc.log on $host"
+    [ -d "$DIR/root" ] || exit 0
+fi
+
+if [ -z "$gc" ]; then
+    # The packages the config has the PC build (deploy = true)
+    step "Evaluating $config#homeConfigurations.$name"
+    # shellcheck disable=SC2016 # Nix's interpolation, not the shell's
+    deployed=$(sysnix eval --json "$config#homeConfigurations.\"$name\".config.remarkable.packages" \
+        --apply 'ps: builtins.filter (n: ps.${n}.deploy or false) (builtins.attrNames ps)' \
+        | python3 -I -c 'import json, sys; print(" ".join(json.load(sys.stdin)))')
+    if [ -z "$deployed" ] || [ "$system" != x86_64-linux ]; then
+        if [ -n "$deployed" ]; then
+            echo "    The PC builds packages for the tablet only on x86_64 Linux: $host"
+            echo "    builds these itself, if it uses them (slowly): $deployed"
+        fi
+        step "Copying the config to $host"
+        source=$(sysnix flake archive --json --to "$tablet" "$config" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["path"])')
+        switch "$source" "$RENIX_CACHE_URL" "$RENIX_CACHE_KEY"
+        exit 0
+    fi
+fi
 
 mkdir -p "$DIR/etc" "$DIR/root" "$DIR/cache" "$DIR/build-trace" "$KEYS"
 cat > "$DIR/etc/nix.conf" <<EOF
@@ -93,14 +146,6 @@ fi
 pub=$(cat "$KEYS/signing-key.pub")
 
 if [ -n "$gc" ]; then
-    # The tablet's store: what no generation it kept (modules/base) uses.
-    # Deleting many files is slow on its storage (minutes, after a while
-    # without): it runs there in the background, logged
-    step "Collecting garbage on $host, in the background"
-    # shellcheck disable=SC2029 # meant to expand here, on the PC
-    ssh "$host" "mkdir -p /home/root/.local/state/renix && nohup sh -c \"$TABLET_NIX/nix-store --gc; date\" \
-      > /home/root/.local/state/renix/gc.log 2>&1 < /dev/null &"
-    echo "    its result will be in ~/.local/state/renix/gc.log on $host"
     # This PC's: nothing in it is a root (builds are --no-link), and all of
     # it can be rebuilt or fetched again. What it published is forgotten
     # with it, so it's published again on the next deploy
@@ -127,7 +172,6 @@ for k in sys.argv[2:]: v = v[k]
 print("\n".join(v) if isinstance(v, dict) else v)' "$DIR/plan.json" "$@"; }
 recorded() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]][sys.argv[3]])' "$record" "$@" 2>/dev/null; }
 
-step "Evaluating $config#homeConfigurations.$name"
 evaluate
 generation=$(plan generation)
 nixpkgs=$(plan nixpkgs)
@@ -233,15 +277,5 @@ ssh "$host" "set -e
 step "Copying the config to $host"
 source=$(nix flake archive --json --to "$tablet" "$config" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["path"])')
 
-step "Switching $host to it"
-# (with the trust and reNix's binary cache on the command line too: the
-# tablet's nix.conf has them only from the generation this switches to,
-# the first time)
-# shellcheck disable=SC2029 # meant to expand here, on the PC
-ssh "$host" "set -e
-  generation=\$($TABLET_NIX/nix build --no-link --print-out-paths \
-    --extra-experimental-features ca-derivations \
-    --extra-substituters 'file://$TRACES $RENIX_CACHE_URL' \
-    --extra-trusted-public-keys '$pub $RENIX_CACHE_KEY' \
-    'path:$source#homeConfigurations.\"$name\".activationPackage')
-  \$generation/activate"
+# (with the trust and reNix's binary cache)
+switch "$source" "file://$TRACES $RENIX_CACHE_URL" "$pub $RENIX_CACHE_KEY"

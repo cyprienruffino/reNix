@@ -193,6 +193,11 @@ Requirements:
   to add.
 - The tablet trusts a PC's key once that PC has deployed to it: anyone
   holding the key can give the tablet builds.
+- The cross build needs an x86_64 Linux PC: `lib/cross.nix` is wired for
+  it, and building in a private store relies on Linux's namespaces. From
+  any other PC (macOS, ARM Linux), and whenever the config has nothing for
+  the PC to build, `renix-deploy` only copies the config with the PC's own
+  Nix, and the tablet builds what it must itself.
 
 [experiments/ca](../experiments/ca) records how this was worked out and
 checked.
@@ -252,6 +257,9 @@ on the tablet, freed 4.7 GiB in about 10 minutes.
 - The Qt 6.10 nixpkgs and the catalogue's QML patches follow the tablet's
   current OS: an OS update that changes its Qt version, or the QML the
   patches change, needs them updated.
+- Only x86_64 Linux PCs cross-compile for the tablet. An aarch64 PC (Apple
+  silicon, through a Linux builder) could build the native derivation
+  directly, without the cross toolchain; `renix-deploy` doesn't yet.
 - ghostty-vt (Zig), and so reTerm, doesn't build byte-identically between
   native and cross, or between two machines: a tablet that builds it itself
   gets its own path.

@@ -10,16 +10,21 @@
     nixpkgs-qt.url = "github:nixos/nixpkgs/nixos-25.11";
   };
 
-  outputs = { self, nixpkgs, ... }@inputs: {
+  outputs = { self, nixpkgs, ... }@inputs:
+  let
+    pcSystems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
+  in
+  {
     lib = import ./lib { inherit (nixpkgs) lib; inherit inputs; };
 
-    packages = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system:
+    # renix-deploy, on the PCs: Linux and macOS
+    packages = nixpkgs.lib.genAttrs pcSystems (system:
       let pkgs = nixpkgs.legacyPackages.${system}; in
       { deploy = pkgs.callPackage ./deploy { }; });
 
 
     # nix run github:cyprienruffino/reNix#deploy -- --host root@TABLET
-    apps = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system: {
+    apps = nixpkgs.lib.genAttrs pcSystems (system: {
       deploy = {
         type = "app";
         program = "${self.packages.${system}.deploy}/bin/renix-deploy";

@@ -23,8 +23,8 @@ explains how it works.
 
 ## Installing
 
-You need root SSH access to the tablet (developer mode). Copy this repo to
-the tablet, then run, on the tablet:
+You need root SSH access to the tablet (developer mode), from a PC with any
+system. Copy this repo to the tablet, then run, on the tablet:
 
 ```sh
 reNix/installer/install.sh
@@ -150,18 +150,31 @@ must have the latest commits: `nix flake update`.
 
 ## Deploying from a PC
 
-From a PC with Nix, `renix-deploy` switches a tablet to your configuration:
+Instead of switching on the tablet, you can keep your configuration on a
+PC, Linux or macOS, and deploy it from there. The PC needs
+[Nix](https://nixos.org/download/), which installs on any Linux
+distribution and on macOS, with flakes enabled
+(`experimental-features = nix-command flakes` in `~/.config/nix/nix.conf`).
+Then `renix-deploy` switches a tablet to your configuration:
 
 ```sh
 nix run github:cyprienruffino/reNix#deploy -- --host root@10.11.99.1 --config .
 ```
 
-Packages marked `deploy` are cross-compiled on the PC first, which is much
-faster than on the tablet:
+It copies the configuration to the tablet, which switches to it, getting
+its packages from the binary caches.
+
+Packages that aren't in a binary cache, such as your own apps, are built
+for the tablet. Mark them `deploy` to have an x86_64 Linux PC cross-compile
+them first, which is much faster than on the tablet:
 
 ```nix
 remarkable.packages.myapp.deploy = true;
 ```
+
+From other PCs (macOS, ARM Linux), the tablet builds them itself. An app
+that CI builds into a binary cache needs neither: see
+[The binary cache](#the-binary-cache).
 
 The cross build is byte-identical to the tablet's native build, so the PC
 publishes it as the output of the tablet's own derivation, signed with the
