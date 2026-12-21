@@ -62,6 +62,13 @@ Apply changes with `home-manager switch` on the tablet, or from a PC (see
 [Deploying from a PC](#deploying-from-a-pc)). `home-manager generations`
 lists the earlier ones, to roll back to.
 
+Nix itself is one of the configuration's packages: updating reNix
+(`nix flake update reNix`) updates it, like everything else. A tablet whose
+`nix.conf` predates this (no `fetch-closure` in its `experimental-features`)
+needs it for its first switch on the tablet:
+`NIX_CONFIG='extra-experimental-features = fetch-closure' home-manager switch`.
+`renix-deploy` needs nothing.
+
 ### AppLoad apps
 
 ```nix

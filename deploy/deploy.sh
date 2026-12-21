@@ -74,7 +74,8 @@ tablet="ssh-ng://$host?remote-program=$TABLET_NIX/nix-daemon"
 step() { printf '\033[1m==> %s\033[0m\n' "$*"; }
 
 # The PC's own Nix, for what needs no building
-sysnix() { command nix --extra-experimental-features 'nix-command flakes' "$@"; }
+# fetch-closure: a config takes Nix itself by its store path (modules/base)
+sysnix() { command nix --extra-experimental-features 'nix-command flakes fetch-closure' "$@"; }
 system=$(sysnix eval --raw --impure --expr builtins.currentSystem)
 
 # The tablet switches to the config, from SOURCE (the config, copied to
@@ -86,7 +87,7 @@ switch() {
     # shellcheck disable=SC2029 # meant to expand here, on the PC
     ssh "$host" "set -e
       generation=\$($TABLET_NIX/nix build --no-link --print-out-paths \
-        --extra-experimental-features ca-derivations \
+        --extra-experimental-features 'ca-derivations fetch-closure' \
         --extra-substituters '$substituters' \
         --extra-trusted-public-keys '$keys' \
         'path:$source#homeConfigurations.\"$name\".activationPackage')
@@ -126,7 +127,7 @@ fi
 
 mkdir -p "$DIR/etc" "$DIR/root" "$DIR/cache" "$DIR/build-trace" "$KEYS"
 cat > "$DIR/etc/nix.conf" <<EOF
-experimental-features = nix-command flakes ca-derivations dynamic-derivations
+experimental-features = nix-command flakes ca-derivations dynamic-derivations fetch-closure
 store = local?root=$DIR/root
 # What the PC's own store has (sources, cross builds, toolchains) too, and
 # reNix's binary cache (the libraries a deployed package links against)

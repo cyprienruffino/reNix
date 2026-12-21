@@ -46,8 +46,15 @@ Not goals:
   systemd mount unit. The mountpoint and the unit are the only changes to
   the root partition; the installer creates them by remounting `/`
   read-write, and puts them back after an OS update.
-- **Nix runs single-user, as root, with no daemon**, from the official
-  release tarball ([nix.json](../nix.json) pins its version).
+- **Nix runs single-user, as root, with no daemon.** The installer
+  bootstraps it from the official release tarball; from the first switch on,
+  home-manager manages it like any other package (`nix.package`, installed
+  with `home.packages`), and updating reNix updates it.
+  [nix.json](../nix.json) pins the version and the store path of the
+  tarball's build, which cache.nixos.org has: `builtins.fetchClosure` takes
+  it from there, since evaluating Nix's own flake takes minutes on a tablet.
+  That takes the `fetch-closure` experimental feature, which the tablets'
+  `nix.conf`, the installer and `renix-deploy` turn on.
 - **home-manager manages everything else.** `HOME` is `/home/root`, and all
   reNix places lives under it: `~/xovi/extensions.d`,
   `~/xovi/exthome/appload/<app>`, `~/.config/...`. Generations give

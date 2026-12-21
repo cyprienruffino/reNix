@@ -1,13 +1,39 @@
-# What every tablet needs: root's home, home-manager itself, and Nix's
-# single-user settings. These take over the nix.conf the installer wrote:
+# What every tablet needs: root's home, home-manager itself, Nix itself and
+# its single-user settings. These take over the nix.conf the installer wrote:
 # Nix runs as root with no daemon, so there are no nixbld build users.
-{ config, pkgs, lib, ... }:
+{ config, lib, ... }:
 
 let
   nixJson = lib.importJSON ../../nix.json;
+  # Nix itself: the build the installer's tarball holds (nix.json), from
+  # cache.nixos.org, by its store path. Evaluating it costs nothing, where
+  # evaluating Nix's own flake takes minutes on a tablet; it takes the
+  # fetch-closure experimental feature.
+  # As a package: fetchClosure gives a bare store path, and home-manager
+  # reads nix.package's version.
+  renixNix = lib.fix (self: {
+    type = "derivation";
+    name = "nix-${nixJson.version}";
+    inherit (nixJson) version;
+    outPath = builtins.fetchClosure {
+      fromStore = "https://cache.nixos.org";
+      fromPath = nixJson.aarch64-linux-store-path;
+      inputAddressed = true;
+    };
+    outputs = [ "out" ];
+    outputName = "out";
+    out = self;
+    meta.mainProgram = "nix";
+  });
   # What `install.sh --no-home-manager` writes, exactly: now, and before it
-  # had the binary cache
+  # had the binary cache and fetch-closure
   installerNixConfs = [
+    ''
+      build-users-group =
+      experimental-features = nix-command flakes fetch-closure
+      extra-substituters = ${nixJson.cache-url}
+      extra-trusted-public-keys = ${nixJson.cache-key}
+    ''
     ''
       build-users-group =
       experimental-features = nix-command flakes
@@ -104,6 +130,24 @@ in
       export NIX_CONFIG="build-users-group ="$'\n'"''${NIX_CONFIG:-}"
     '';
 
+    # Nix is one of home-manager's packages: the installer put it in the
+    # profile on its own, which home-manager's packages, Nix included, would
+    # collide with. That one makes way in two steps, so the profile always
+    # has a nix: lowered below home-manager's packages, then removed once
+    # they're in. (Activation runs nix.package's own commands.)
+    home.packages = [ config.nix.package ];
+    home.activation.renixAdoptNix = lib.hm.dag.entryBetween [ "installPackages" ] [ "writeBoundary" ] ''
+      if nix-env -q 2>/dev/null | grep -qx 'nix-[0-9].*'; then
+        run nix-env $VERBOSE_ARG --set-flag priority 10 nix
+      fi
+    '';
+    home.activation.renixAdoptedNix = lib.hm.dag.entryAfter [ "installPackages" ] ''
+      if nix-env -q 2>/dev/null | grep -qx 'nix-[0-9].*'; then
+        noteEcho "Nix is now one of home-manager's packages: removing the installer's"
+        run nix-env $VERBOSE_ARG -e nix
+      fi
+    '';
+
     # Only the last generations stay roots: deleting the others is instant,
     # collecting them is left to Nix (min-free) or renix-deploy --gc
     home.activation.renixExpireGenerations = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
@@ -116,15 +160,15 @@ in
     '';
 
     nix = {
-      # Only checks the generated nix.conf: the tablet runs the Nix the
-      # installer put in its profile (nix.json's version, newer than nixpkgs'
-      # and needed for content-addressed paths), which home-manager leaves alone
-      package = lib.mkDefault pkgs.nix;
+      # nix.json's version, newer than nixpkgs' and needed for
+      # content-addressed paths. Updating reNix updates it.
+      package = lib.mkDefault renixNix;
       settings = {
         build-users-group = "";
         # ca-derivations: reNix's packages are content-addressed, so a PC can
         # publish its cross builds of them (deploy/)
-        experimental-features = [ "nix-command" "flakes" "ca-derivations" ];
+        # fetch-closure: Nix itself (above)
+        experimental-features = [ "nix-command" "flakes" "ca-derivations" "fetch-closure" ];
         # reNix's binary cache: what CI builds of reNix's packages and the
         # apps' (nix.json)
         extra-substituters = [ nixJson.cache-url ];

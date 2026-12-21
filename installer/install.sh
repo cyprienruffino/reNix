@@ -24,9 +24,10 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 nix_json() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$HERE/../nix.json"; }
 NIX_VERSION=$(nix_json version)
 NIX_SHA256=$(nix_json aarch64-linux-tarball-sha256)
+NIX_STORE_PATH=$(nix_json aarch64-linux-store-path)
 CACHE_URL=$(nix_json cache-url)
 CACHE_KEY=$(nix_json cache-key)
-[ -n "$NIX_VERSION" ] && [ -n "$NIX_SHA256" ] && [ -n "$CACHE_URL" ] && [ -n "$CACHE_KEY" ] \
+[ -n "$NIX_VERSION" ] && [ -n "$NIX_SHA256" ] && [ -n "$NIX_STORE_PATH" ] && [ -n "$CACHE_URL" ] && [ -n "$CACHE_KEY" ] \
     || die "can't read $HERE/../nix.json"
 NIX_URL=https://releases.nixos.org/nix/nix-$NIX_VERSION/nix-$NIX_VERSION-aarch64-linux.tar.xz
 
@@ -91,8 +92,10 @@ fi
 #    Its settings come from the environment until home-manager writes
 #    ~/.config/nix/nix.conf (modules/base), so there's no file in its way:
 #    reNix's binary cache, where CI puts what reNix and the apps build.
+#    fetch-closure: the config takes Nix itself by its store path
+#    (modules/base), and home-manager then manages it.
 NIX_SETTINGS="build-users-group =
-experimental-features = nix-command flakes
+experimental-features = nix-command flakes fetch-closure
 extra-substituters = $CACHE_URL
 extra-trusted-public-keys = $CACHE_KEY"
 export NIX_CONFIG="$NIX_SETTINGS"
@@ -109,6 +112,9 @@ else
     echo "$NIX_SHA256  $TARBALL" | sha256sum -c -s \
         || die "$TARBALL isn't Nix $NIX_VERSION's aarch64-linux tarball (wrong checksum)"
     tar -xJf "$TARBALL" -C "$WORK"
+    # The build the config then takes over (nix.json)
+    [ -d "$WORK/nix-$NIX_VERSION-aarch64-linux/store/${NIX_STORE_PATH#/nix/store/}" ] \
+        || die "the tarball doesn't hold $NIX_STORE_PATH (nix.json)"
     "$WORK/nix-$NIX_VERSION-aarch64-linux/install" \
         --no-daemon --no-modify-profile --no-channel-add --yes 2>&1 \
         | grep -v -e "not supported by this script" -e "multi-user installation is possible" || true
