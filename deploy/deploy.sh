@@ -7,7 +7,7 @@
 # getting those packages through the entries instead of compiling them.
 #
 #   renix-deploy --host root@TABLET [--config DIR] [--name NAME]
-#   renix-deploy --host root@TABLET --gc
+#   renix-deploy --host root@TABLET --gc   (the tablet's in the background)
 #
 #   --host HOST    the tablet, over SSH (root@10.11.99.1 over USB)
 #   --config DIR   the config flake (default: the current directory)
@@ -34,7 +34,9 @@ reNix's packages it uses, pushes them, and has the tablet switch to it.
   --config DIR   the config flake (default: the current directory)
   --name NAME    its homeConfigurations entry (default: root@<its hostname>)
   --gc           instead of deploying, collect garbage: on the tablet (what
-                 no kept generation uses) and in this PC's deploy store
+                 no kept generation uses; in the background, logged to
+                 ~/.local/state/renix/gc.log there) and in this PC's
+                 deploy store
 USAGE
 }
 
@@ -91,10 +93,14 @@ fi
 pub=$(cat "$KEYS/signing-key.pub")
 
 if [ -n "$gc" ]; then
-    # The tablet's store: what no generation it kept (modules/base) uses
-    step "Collecting garbage on $host"
+    # The tablet's store: what no generation it kept (modules/base) uses.
+    # Deleting many files is slow on its storage (minutes, after a while
+    # without): it runs there in the background, logged
+    step "Collecting garbage on $host, in the background"
     # shellcheck disable=SC2029 # meant to expand here, on the PC
-    ssh "$host" "$TABLET_NIX/nix-store --gc 2>&1 | tail -n 1"
+    ssh "$host" "mkdir -p /home/root/.local/state/renix && nohup sh -c \"$TABLET_NIX/nix-store --gc; date\" \
+      > /home/root/.local/state/renix/gc.log 2>&1 < /dev/null &"
+    echo "    its result will be in ~/.local/state/renix/gc.log on $host"
     # This PC's: nothing in it is a root (builds are --no-link), and all of
     # it can be rebuilt or fetched again. What it published is forgotten
     # with it, so it's published again on the next deploy
