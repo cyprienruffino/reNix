@@ -119,7 +119,7 @@ Built from their upstream sources at pinned releases, and cached:
 | [asivery's extensions](https://github.com/asivery/rm-xovi-extensions) | qt-resource-rebuilder, framebuffer-spy, xovi-message-broker, qt-command-executor |
 | [literm](https://github.com/asivery/rm-literm) | a terminal inside xochitl |
 | rmitchellscott's extensions | [rm-shot](https://github.com/rmitchellscott/rm-shot), [rm-stylus](https://github.com/rmitchellscott/rm-stylus), [rm-pdfium](https://github.com/rmitchellscott/rm-pdfium) |
-| QML patches | [bluetooth-settings](https://github.com/rmitchellscott/xovi-bluetoothsettings) (its release files), [ghostbuster](https://github.com/rmitchellscott/xovi-qmd-extensions) |
+| QML patches | [bluetooth-settings](https://github.com/rmitchellscott/xovi-bluetoothsettings) (its release files), [ghostbuster and quicksettings-clock-serif](https://github.com/rmitchellscott/xovi-qmd-extensions) |
 | [tripletap](https://github.com/rmitchellscott/xovi-tripletap) | starts xovi from the power button |
 
 A switch checks that what an extension needs is there too: rm-shot needs
