@@ -7,6 +7,7 @@
 # getting those packages through the entries instead of compiling them.
 #
 #   renix-deploy --host root@TABLET [--config DIR] [--name NAME]
+#   renix-deploy --host root@TABLET --gc
 #
 #   --host HOST    the tablet, over SSH (root@10.11.99.1 over USB)
 #   --config DIR   the config flake (default: the current directory)
@@ -27,29 +28,34 @@ Deploys a tablet's home-manager configuration from a PC: cross-compiles
 reNix's packages it uses, pushes them, and has the tablet switch to it.
 
   renix-deploy --host root@TABLET [--config DIR] [--name NAME]
+  renix-deploy --host root@TABLET --gc
 
   --host HOST    the tablet, over SSH (root@10.11.99.1 over USB)
   --config DIR   the config flake (default: the current directory)
   --name NAME    its homeConfigurations entry (default: root@<its hostname>)
+  --gc           instead of deploying, collect garbage: on the tablet (what
+                 no kept generation uses) and in this PC's deploy store
 USAGE
 }
 
 host=
 config=.
 name=
+gc=
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --host) host=$2; shift 2 ;;
         --config) config=$2; shift 2 ;;
         --name) name=$2; shift 2 ;;
+        --gc) gc=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "unknown option: $1 (see --help)" >&2; exit 1 ;;
     esac
 done
 [ -n "$host" ] || { echo "--host is required (see --help)" >&2; exit 1; }
 config=$(realpath "$config")
-[ -n "$name" ] || name=root@$(ssh "$host" uname -n)
+[ -n "$name" ] || [ -n "$gc" ] || name=root@$(ssh "$host" uname -n)
 
 NIX_REF="github:NixOS/nix/$RENIX_NIX_VERSION#nix^out"
 LIB=$RENIX_DEPLOY_LIB
@@ -83,6 +89,19 @@ if [ ! -f "$KEYS/signing-key" ]; then
     nix key convert-secret-to-public < "$KEYS/signing-key" > "$KEYS/signing-key.pub"
 fi
 pub=$(cat "$KEYS/signing-key.pub")
+
+if [ -n "$gc" ]; then
+    # The tablet's store: what no generation it kept (modules/base) uses
+    step "Collecting garbage on $host"
+    ssh "$host" "$TABLET_NIX/nix-store --gc 2>&1 | tail -n 1"
+    # This PC's: nothing in it is a root (builds are --no-link), and all of
+    # it can be rebuilt or fetched again. What it published is forgotten
+    # with it, so it's published again on the next deploy
+    step "Collecting garbage in $DIR"
+    nix-store --gc 2>&1 | tail -n 1
+    rm -f "$DIR/published.json"
+    exit 0
+fi
 traces=$DIR/build-trace
 [ -f "$traces/nix-cache-info" ] || printf 'StoreDir: /nix/store\n' > "$traces/nix-cache-info"
 
