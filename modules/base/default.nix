@@ -19,6 +19,7 @@ let
       experimental-features = nix-command flakes
     ''
   ];
+  forced = lib.mkOption { type = lib.types.attrsOf (lib.types.submodule { force = lib.mkDefault true; }); };
 in
 
 {
@@ -32,6 +33,16 @@ in
       `renix-deploy --gc`. A rollback past them re-downloads its packages.
     '';
   };
+
+  # Every file home-manager links replaces what's there: a file put there by
+  # other means (by hand, by an installer) is moved aside first, to
+  # ~/.local/state/renix/replaced/, never deleted (home-manager's own check
+  # would stop the switch instead)
+  options.home.file = forced;
+  options.xdg.configFile = forced;
+  options.xdg.dataFile = forced;
+  options.xdg.stateFile = forced;
+  options.xdg.cacheFile = forced;
 
   config = {
     home.username = lib.mkDefault "root";
@@ -48,6 +59,20 @@ in
         esac
         return 1
       }
+    '';
+
+    # After the checks, before the links
+    home.activation.renixReplace = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
+      for path in ${lib.escapeShellArgs (lib.mapAttrsToList (_: file: file.target)
+          (lib.filterAttrs (_: file: file.enable) config.home.file))}; do
+        file="$HOME/$path"
+        if { [ -f "$file" ] || [ -L "$file" ]; } && ! renixIsHmLink "$file"; then
+          aside="$HOME/.local/state/renix/replaced/$path-$(date +%Y%m%d-%H%M%S)"
+          noteEcho "Moving the existing $file aside, to $aside"
+          run mkdir -p "$(dirname "$aside")"
+          run mv "$file" "$aside"
+        fi
+      done
     '';
 
     # The installer's own nix.conf, if it left one, makes way for this one.

@@ -7,6 +7,7 @@
 #   remarkable.xovi.extensions.other.package = <a package>;    # $out/other.so
 #   remarkable.xovi.patches = [ "ghostbuster" ];      # QML patches
 #   remarkable.xovi.tripletap.enable = true;          # power button x3 starts xovi
+#   remarkable.xovi.scripts.pre-start.foo = "${pkg}/bin/foo";  # start/stock hooks
 #
 # Extensions are linked into ~/xovi/extensions.d/<name>.so. reNix builds an
 # extension from its source's package.nix (remarkable.packages), with
@@ -16,7 +17,7 @@
 # xovi loads extensions when xochitl starts: after a switch that changes
 # them, run ~/xovi/start (it restarts xochitl, closing what's open). A file
 # installed by other means (by hand, Vellum) is moved aside to
-# ~/.local/state/renix/replaced/ first, never deleted.
+# ~/.local/state/renix/replaced/ first, never deleted (modules/base).
 { config, lib, pkgs, renix, ... }:
 
 let
@@ -56,13 +57,22 @@ let
     // lib.listToAttrs (lib.concatMap (patch: map (file:
       lib.nameValuePair "xovi/exthome/qt-resource-rebuilder/${file}" "${pkg patch}/${file}")
       (pkg patch).passthru.renix.patches) cfg.patches)
+    // lib.concatMapAttrs (phase: scripts: lib.mapAttrs' (name: script:
+      lib.nameValuePair "xovi/scripts/${phase}/${name}.sh" "${script}") scripts) cfg.scripts
     // lib.optionalAttrs cfg.tripletap.enable (lib.listToAttrs (map (file:
-      lib.nameValuePair "xovi-tripletap/${file}" "${pkg "tripletap"}/${file}") tripletapFiles));
+      lib.nameValuePair "xovi-tripletap/${file}" "${pkg "tripletap"}/${file}") tripletapFiles)
+      // { "xovi-tripletap/config" = "${tripletapConfig}"; });
   tripletapFiles = [
     "main.sh" "enable.sh" "uninstall.sh" "version-switcher.sh" "init-version-switching.sh"
     "prepare-new-version.sh" "disable-version-switching.sh" "press-and-hold.sh"
     "migrate-to-config.sh" "config.default" "version.txt"
   ];
+  # tripletap's config (bash, sourced by main.sh): its settings
+  tripletapConfig = pkgs.writeText "xovi-tripletap-config" (lib.concatStrings (lib.mapAttrsToList (name: value:
+    "${name}=${if lib.isList value then "(${lib.concatMapStringsSep " " lib.escapeShellArg value})"
+      else if lib.isBool value then lib.boolToString value
+      else if lib.isInt value then toString value
+      else lib.escapeShellArg value}\n") cfg.tripletap.settings));
   extensionFiles = lib.filter (lib.hasPrefix "xovi/extensions.d/") (lib.attrNames files);
 
   # What each catalogue package needs (passthru.renix.needs)
@@ -115,10 +125,37 @@ in
       '';
     };
 
+    scripts = lib.mkOption {
+      type = lib.types.submodule {
+        options = lib.genAttrs [ "pre-start" "post-start" "pre-stock" "post-stock" ] (phase: lib.mkOption {
+          type = lib.types.attrsOf lib.types.path;
+          default = { };
+          description = "Executables run at ${phase}, by name: ~/xovi/scripts/${phase}/<name>.sh";
+        });
+      };
+      default = { };
+      example = lib.literalExpression ''{ pre-start.custom-templates = "''${pkg}/bin/custom-templates"; }'';
+      description = ''
+        Executables xovi's start and stock run, before and after starting
+        xochitl with xovi (start) or without (stock): each is linked into
+        ~/xovi/scripts/<phase>/<name>.sh.
+      '';
+    };
+
     tripletap.enable = lib.mkEnableOption ''
       tripletap: pressing the power button three times runs ~/xovi/start.
       Its boot unit is on the root filesystem: reNix's installer puts it
       there (again after an OS update); a switch warns when it's missing'';
+    tripletap.settings = lib.mkOption {
+      type = with lib.types; attrsOf (oneOf [ bool int str (listOf str) ]);
+      default = { };
+      example = { TRIGGER_ACTION = "toggle"; REQUIRED_PRESSES = 2; };
+      description = ''
+        tripletap's config, ~/xovi-tripletap/config (see its config.default),
+        over its defaults; lists are bash arrays (PRE_START_COMMANDS...).
+        A switch that changes it restarts tripletap.
+      '';
+    };
   };
 
   config = lib.mkMerge [
@@ -148,29 +185,19 @@ in
           message = "remarkable.xovi.patches need qt-resource-rebuilder: add remarkable.xovi.extensions.qt-resource-rebuilder";
         }
         {
+          assertion = lib.all (scripts: scripts == { }) (lib.attrValues cfg.scripts) || cfg.enable;
+          message = "remarkable.xovi.scripts needs xovi: set remarkable.xovi.enable";
+        }
+        {
           assertion = !cfg.tripletap.enable || cfg.enable;
           message = "remarkable.xovi.tripletap needs xovi: set remarkable.xovi.enable";
         }];
 
       home.file = lib.mapAttrs (path: source: {
         inherit source;
-        force = true; # what's there is moved aside below
       } // lib.optionalAttrs (lib.elem path extensionFiles || lib.hasPrefix "xovi/exthome/" path) {
         onChange = ''noteEcho "xovi: ${path} changed: run ~/xovi/start to load it (restarts xochitl)"'';
       }) files;
-
-      # After the checks, before the links (as AppLoad apps)
-      home.activation.renixXoviReplace = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
-        for path in ${lib.escapeShellArgs (lib.attrNames files)}; do
-          file="$HOME/$path"
-          if { [ -e "$file" ] || [ -L "$file" ]; } && ! renixIsHmLink "$file"; then
-            aside="${state}/replaced/$path-$(date +%Y%m%d-%H%M%S)"
-            noteEcho "Moving the existing $file aside, to $aside"
-            run mkdir -p "$(dirname "$aside")"
-            run mv "$file" "$aside"
-          fi
-        done
-      '';
     })
 
     (lib.mkIf cfg.enable {
@@ -219,6 +246,17 @@ in
     })
 
     (lib.mkIf cfg.tripletap.enable {
+      remarkable.xovi.tripletap.settings = lib.mapAttrs (_: lib.mkDefault) {
+        ENABLE_VERSION_SWITCHING = false;
+        TRIGGER_ACTION = "start";
+        TIME_THRESHOLD = 2;
+        REQUIRED_PRESSES = 3;
+        PRE_START_COMMANDS = [ ];
+        POST_START_COMMANDS = [ ];
+      };
+      home.file."xovi-tripletap/config".onChange = ''
+        if systemctl is-active -q xovi-tripletap; then run systemctl restart xovi-tripletap; fi
+      '';
       # The boot unit, for reNix's installer to put on the root filesystem
       home.file.".local/share/renix/boot-units/xovi-tripletap.service".source =
         "${pkg "tripletap"}/xovi-tripletap.service";

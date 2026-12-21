@@ -73,6 +73,7 @@ elsewhere (`~/.local/share/<app>`...) is never touched.
 remarkable.xovi = {
   enable = true;                 # ~/xovi/xovi.so, start, stock, debug...
   tripletap.enable = true;       # the power button, pressed three times, starts xovi
+  tripletap.settings.TRIGGER_ACTION = "toggle";  # its config (config.default's keys)
   extensions = {
     appload = { };               # from reNix's catalogue
     qt-resource-rebuilder = { };
@@ -80,6 +81,7 @@ remarkable.xovi = {
     other.package = myExt;       # $out/other.so
   };
   patches = [ "ghostbuster" ];   # QML patches, for qt-resource-rebuilder
+  scripts.pre-start.foo = "${pkg}/bin/foo";  # run by start (pre-start, post-start) and stock
 };
 ```
 
@@ -114,6 +116,9 @@ restart xochitl or write to the read-only system:
 
 A file installed by other means (by hand, by Vellum) is moved aside to
 `~/.local/state/renix/replaced/` the first time reNix installs its own.
+That holds for every file home-manager links (`home.file`, `xdg.configFile`...):
+your config replaces what was there by hand, and keeps it there instead
+of refusing to switch.
 
 ### Packages from other modules
 
