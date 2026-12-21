@@ -195,6 +195,10 @@ too, with `remarkable.packages.<name>`: a recipe, a source, and whether
 others link against it. [reTerm](https://github.com/cyprienruffino/reTerm)'s
 module is an example.
 
+To develop an app (a dev shell with a cross compiler, an app template,
+running an app on the PC, deploying and debugging it on the tablet), see
+[reNix-devtools](https://github.com/cyprienruffino/reNix-devtools).
+
 ## Licence
 
 MIT.
