@@ -18,7 +18,11 @@ mkXochitlLibrary {
   # fortify refuses (the reMarkable SDK doesn't fortify)
   hardeningDisable = [ "fortify" ];
 
-  cargoDeps = rustPlatform.importCargoLock { lockFile = "${src}/qt-resource-rebuilder/qmldiff/Cargo.lock"; };
+  # qmldiff's Cargo.lock, copied here: reading it from src would make
+  # evaluating this need src, which is fetched by an aarch64 build (that a
+  # PC deploying can't run). Copy it again when bumping src: the build
+  # checks they match
+  cargoDeps = rustPlatform.importCargoLock { lockFile = ./Cargo.lock; };
   cargoRoot = "qmldiff";
   nativeBuildInputs = [ python3 rustPlatform.cargoSetupHook cargo rustc ]
     # Cargo's build scripts run here, linked by a plain `cc` (cross-compiling,
