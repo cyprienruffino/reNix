@@ -93,6 +93,7 @@ pub=$(cat "$KEYS/signing-key.pub")
 if [ -n "$gc" ]; then
     # The tablet's store: what no generation it kept (modules/base) uses
     step "Collecting garbage on $host"
+    # shellcheck disable=SC2029 # meant to expand here, on the PC
     ssh "$host" "$TABLET_NIX/nix-store --gc 2>&1 | tail -n 1"
     # This PC's: nothing in it is a root (builds are --no-link), and all of
     # it can be rebuilt or fetched again. What it published is forgotten
