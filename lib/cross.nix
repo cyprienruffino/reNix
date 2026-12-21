@@ -1,5 +1,5 @@
 # Cross-compiling for the tablets on an x86_64 PC, so that a package's build
-# is byte-identical to its native aarch64 build (experiments/ca): the PC
+# is byte-identical to its native aarch64 build: the PC
 # then publishes it as the native, content-addressed, derivation's output.
 #
 #   (import ./cross.nix { inherit lib nixpkgs; }).callPackage ./package.nix { }

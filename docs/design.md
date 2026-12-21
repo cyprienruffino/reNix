@@ -97,7 +97,6 @@ reNix/
 ├─ deploy/            renix-deploy
 ├─ ci/                what CI builds for an app repo
 ├─ templates/tablet/  the user-config skeleton
-├─ experiments/ca/    how deploying from a PC was worked out
 └─ docs/
 ```
 
@@ -211,9 +210,6 @@ Requirements:
   any other PC (macOS, ARM Linux), and whenever the config has nothing for
   the PC to build, `renix-deploy` only copies the config with the PC's own
   Nix, and the tablet builds what it must itself.
-
-[experiments/ca](../experiments/ca) records how this was worked out and
-checked.
 
 ## Files
 
