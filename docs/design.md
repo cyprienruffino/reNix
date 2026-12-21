@@ -247,10 +247,11 @@ Feasibility, on a Paper Pro Move (OS 3.29.1, 2026-12-19):
 A first `renix-deploy --gc`, after two days of setup that included builds
 on the tablet, freed 4.7 GiB in about 10 minutes.
 
-## Open questions
+## Known limitations
 
-- Following the tablet's Qt version when an OS update changes it: the
-  pinned Qt 6.10 nixpkgs, and the catalogue's QML patches.
+- The Qt 6.10 nixpkgs and the catalogue's QML patches follow the tablet's
+  current OS: an OS update that changes its Qt version, or the QML the
+  patches change, needs them updated.
 - ghostty-vt (Zig), and so reTerm, doesn't build byte-identically between
   native and cross, or between two machines: a tablet that builds it itself
   gets its own path.
