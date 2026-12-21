@@ -5,8 +5,8 @@ reMarkable Paper Pro and Paper Pro Move. Declare what your tablet runs (apps,
 xovi extensions, tools), then install, remove and roll back from the tablet
 itself, or build on a PC and push.
 
-Status: early. The installer, AppLoad apps, xovi extensions and deploying from a PC work.
-See [docs/design.md](docs/design.md).
+Status: early, but in daily use on both models. See
+[docs/design.md](docs/design.md) for how it works.
 
 ## Installing
 
@@ -90,7 +90,7 @@ reNix's catalogue ([catalogue/](catalogue)) has xovi, its scripts, AppLoad
 framebuffer-spy, xovi-message-broker, qt-command-executor, literm),
 rmitchellscott's (rm-shot, rm-stylus, rm-pdfium), two QML patches
 (bluetooth-settings, ghostbuster) and tripletap: built from their upstream
-sources at the versions Vellum ships, which CI caches. Each `.so`
+sources at pinned releases, which CI caches. Each `.so`
 exports what its upstream release does, and is checked to load into
 xochitl: no store path in its RPATH, no glibc newer than the tablet's
 (`mkXochitlLibrary`). A switch checks that what an extension needs is
@@ -114,11 +114,16 @@ restart xochitl or write to the read-only system:
 - tripletap's boot unit lives on the root filesystem, which an OS update
   replaces: re-running reNix's installer puts it back, with `/nix`'s.
 
-A file installed by other means (by hand, by Vellum) is moved aside to
-`~/.local/state/renix/replaced/` the first time reNix installs its own.
-That holds for every file home-manager links (`home.file`, `xdg.configFile`...):
-your config replaces what was there by hand, and keeps it there instead
-of refusing to switch.
+### Files you placed by hand
+
+When your config manages a path that already holds a file put there by
+other means (by hand, by another package manager), the switch moves that
+file aside to `~/.local/state/renix/replaced/` instead of refusing to
+switch. That goes for every file home-manager links (`home.file`,
+`xdg.configFile`...), xovi's included.
+
+Settings your config writes are read-only on the tablet: an app that
+saves its own settings can't change them any more.
 
 ### Packages from other modules
 
@@ -183,6 +188,16 @@ The PC's own Nix isn't touched: `renix-deploy` runs the tablets' Nix
 version ([nix.json](nix.json)) against a store of its own, in
 `~/.cache/renix/deploy`, with content-addressed derivations enabled there
 only. [experiments/ca](experiments/ca) has how this was worked out.
+
+### Old generations
+
+A switch keeps the last 5 generations (`remarkable.keepGenerations`).
+Nix collects what they no longer use by itself when free space drops
+below 3 GiB. To collect now, from a PC:
+
+```sh
+nix run github:cyprienruffino/reNix#deploy -- --host root@10.11.99.1 --gc
+```
 
 ### Your config
 

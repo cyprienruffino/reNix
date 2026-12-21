@@ -21,7 +21,7 @@ Answer, for reChords (2026-12-19) and reScoreable (2026-12-20): **yes**.
 ## What was done
 
 1. **A cross build that's byte-identical to the native one**
-   (`laptop-flake.nix`). Cross-compiling as nixpkgs does by default differs
+   (`laptop-flake.nix`, the PC's). Cross-compiling as nixpkgs does by default differs
    from the native build in three ways, each fixed:
    - the cross glibc and gcc runtime are other store paths: link against the
      native aarch64 ones (from cache.nixos.org) instead, with the cross gcc's
@@ -35,11 +35,11 @@ Answer, for reChords (2026-12-19) and reScoreable (2026-12-20): **yes**.
 
    Then every file of reChords is identical, and so is its NAR, apart from
    the store path's hash. Its references are the native glibc and gcc runtime.
-   The cross build took 52 s against 137 s under QEMU.
+   The cross build took 52 s against 137 s under QEMU, on the PC.
 
 2. **The same content-addressed path on both sides.** With
-   `__contentAddressed = true`, the Pro's native build of reChords and a CA
-   copy of the laptop's cross build both land at
+   `__contentAddressed = true`, a Paper Pro's native build of reChords and a
+   CA copy of the PC's cross build both land at
    `/nix/store/4rvfq9q8...-rechords-...`.
 
 3. **Publishing** (`publish.sh`), with Nix's own code wherever Nix has a
@@ -72,7 +72,7 @@ Answer, for reChords (2026-12-19) and reScoreable (2026-12-20): **yes**.
    derivation from the cache. A wrong path, key or signature fails there: with
    the signature corrupted, Nix ignored the entry and tried to build.
 
-5. **On the tablet** (`tablet-test.sh`, on the Pro): delete the output and its
+5. **On the tablet** (`tablet-test.sh`, on a Paper Pro): delete the output and its
    build trace entry, then `nix build` the native CA derivation with the cache
    as a substituter and its key trusted. It downloaded reChords in 12 s
    instead of building it (66 s), recorded the signed entry, and
@@ -80,17 +80,17 @@ Answer, for reChords (2026-12-19) and reScoreable (2026-12-20): **yes**.
 
 ## Checked (2026-12-20)
 
-All with Nix 2.36.1's own results, against the Pro's where it has one:
+All with Nix 2.36.1's own results, against a Paper Pro's where it has one:
 
 | | CA path | Resolved derivation | Fresh-store check |
 |---|---|---|---|
-| reChords | `4rvfq9q8`, as the Pro's native build | `xjwxv9js`, as the Pro's | passes; fails with a bad signature |
+| reChords | `4rvfq9q8`, as the tablet's native build | `xjwxv9js`, as the tablet's | passes; fails with a bad signature |
 | reScoreable (Verovio, Qt) | `s01bin3r`, the same from the cross and the QEMU build | `5wsly27w` | passes |
-| libunistring (self-references) | `ggwnrs83`, as the Pro's `make-content-addressed` | | |
+| libunistring (self-references) | `ggwnrs83`, as the tablet's `make-content-addressed` | | |
 
 reScoreable's cross build is byte-identical to its QEMU build (same NAR
 hash). The cross build took 27 minutes on 2 cores; under QEMU it was most
-of a 2.5 h batch with reCrossable and rm-sdk.
+of a 2.5-hour batch of three packages.
 
 ## Chains (2026-12-20)
 
@@ -133,8 +133,8 @@ hashes those differently.
 - Paths built in the private store can't be run from the PC (they live
   under its root); `publish.sh` builds its Python with the PC's Nix.
 
-## Still open
+## What came of it
 
-- reTerm (Zig) and the xovi extensions.
-- Turning it into `renix-deploy`: pushing to the tablet directly, the
-  realisation included, instead of a file cache.
+`renix-deploy` pushes straight to the tablet, the build trace entries
+included, instead of a file cache. The xovi extensions are built by CI
+instead. reTerm deploys, but isn't byte-identical (above).
