@@ -59,8 +59,9 @@ Not goals:
   holds one (the kernel's autosleep; xochitl holds one while the tablet is
   in use), even over SSH, in the middle of a job, until a packet wakes them:
   a switch that evaluates in about 20 s on a Paper Pro Move took 10 to 40
-  minutes. `renix-deploy`'s switch and garbage collection, and the
-  installer, hold one, with a timeout should they die.
+  minutes. `renix-deploy` holds one for a whole deploy (copying included)
+  and another for the switch on the tablet; its garbage collection and the
+  installer hold one too, each with a timeout should they die.
 - **home-manager manages everything else.** `HOME` is `/home/root`, and all
   reNix places lives under it: `~/xovi/extensions.d`,
   `~/xovi/exthome/appload/<app>`, `~/.config/...`. Generations give

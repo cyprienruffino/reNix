@@ -73,6 +73,14 @@ tablet="ssh-ng://$host?remote-program=$TABLET_NIX/nix-daemon"
 
 step() { printf '\033[1m==> %s\033[0m\n' "$*"; }
 
+# The tablet suspends whenever nothing holds a wake lock (the kernel's
+# autosleep), even while a deploy copies to it or switches it, until a
+# packet wakes it: a lock for the whole deploy, released when it ends, or
+# after two hours should it never say so
+ssh "$host" "echo 'renix-deploy 7200000000000' > /sys/power/wake_lock" 2>/dev/null || true
+# shellcheck disable=SC2064 # $host is meant to expand now
+trap "ssh '$host' 'echo renix-deploy > /sys/power/wake_unlock' 2>/dev/null || true" EXIT
+
 # The PC's own Nix, for what needs no building
 # fetch-closure: a config takes Nix itself by its store path (modules/base)
 sysnix() { command nix --extra-experimental-features 'nix-command flakes fetch-closure' "$@"; }
@@ -85,12 +93,11 @@ switch() {
     local source=$1 substituters=$2 keys=$3
     step "Switching $host to it"
     # shellcheck disable=SC2029 # meant to expand here, on the PC
-    # The tablet suspends whenever nothing holds a wake lock (the kernel's
-    # autosleep), even mid-switch: evaluating would take tens of minutes.
-    # This one goes with the switch, or after an hour.
+    # The switch's own wake lock (see above): it carries on should the PC
+    # stop waiting, and goes with it, or after an hour
     ssh "$host" "set -e
-      echo 'renix-deploy 3600000000000' > /sys/power/wake_lock 2>/dev/null || true
-      trap 'echo renix-deploy > /sys/power/wake_unlock 2>/dev/null || true' EXIT
+      echo 'renix-switch 3600000000000' > /sys/power/wake_lock 2>/dev/null || true
+      trap 'echo renix-switch > /sys/power/wake_unlock 2>/dev/null || true' EXIT
       generation=\$($TABLET_NIX/nix build --no-link --print-out-paths \
         --extra-experimental-features 'ca-derivations fetch-closure' \
         --extra-substituters '$substituters' \
