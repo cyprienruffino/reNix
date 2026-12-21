@@ -47,6 +47,9 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+# Awake until done (lib.sh), two hours at most
+wake_lock renix-install 7200
+
 check_tablet
 export HOME=/home/root USER=root
 
@@ -140,6 +143,7 @@ if [ "$HOME_MANAGER" = 0 ]; then
         printf '%s\n' "$NIX_SETTINGS" > /home/root/.config/nix/nix.conf
     fi
     log "Done: Nix $(nix --version | cut -d' ' -f3) is installed"
+    wake_unlock renix-install
     exit 0
 fi
 
@@ -160,4 +164,5 @@ nix run "$CONFIG#home-manager" -- switch --flake "$CONFIG" -b renix-backup
 #    filesystem like /nix's: also lost at each OS update
 install_boot_units /home/root/.local/share/renix/boot-units
 
+wake_unlock renix-install
 log "Done. Open a new shell (or run '. ~/.bashrc'), then: home-manager switch"

@@ -18,6 +18,13 @@ log() { printf '\033[1m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
+# The tablets suspend whenever no process holds a wake lock (the kernel's
+# autosleep), even in the middle of a long job, until something wakes them
+# again: Nix's evaluation would take tens of minutes. A lock times out by
+# itself (in seconds), should the job die without releasing it.
+wake_lock() { echo "$1 $(($2 * 1000000000))" > /sys/power/wake_lock 2>/dev/null || true; }
+wake_unlock() { echo "$1" > /sys/power/wake_unlock 2>/dev/null || true; }
+
 check_tablet() {
     [ "$(id -u)" -eq 0 ] || die "run this as root, on the tablet"
     [ "$(uname -m)" = aarch64 ] || die "this is for the reMarkable Paper Pro family (aarch64)"

@@ -55,6 +55,12 @@ Not goals:
   it from there, since evaluating Nix's own flake takes minutes on a tablet.
   That takes the `fetch-closure` experimental feature, which the tablets'
   `nix.conf`, the installer and `renix-deploy` turn on.
+- **Long jobs hold a wake lock.** The tablets suspend whenever no process
+  holds one (the kernel's autosleep; xochitl holds one while the tablet is
+  in use), even over SSH, in the middle of a job, until a packet wakes them:
+  a switch that evaluates in about 20 s on a Paper Pro Move took 10 to 40
+  minutes. `renix-deploy`'s switch and garbage collection, and the
+  installer, hold one, with a timeout should they die.
 - **home-manager manages everything else.** `HOME` is `/home/root`, and all
   reNix places lives under it: `~/xovi/extensions.d`,
   `~/xovi/exthome/appload/<app>`, `~/.config/...`. Generations give

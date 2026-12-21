@@ -85,7 +85,12 @@ switch() {
     local source=$1 substituters=$2 keys=$3
     step "Switching $host to it"
     # shellcheck disable=SC2029 # meant to expand here, on the PC
+    # The tablet suspends whenever nothing holds a wake lock (the kernel's
+    # autosleep), even mid-switch: evaluating would take tens of minutes.
+    # This one goes with the switch, or after an hour.
     ssh "$host" "set -e
+      echo 'renix-deploy 3600000000000' > /sys/power/wake_lock 2>/dev/null || true
+      trap 'echo renix-deploy > /sys/power/wake_unlock 2>/dev/null || true' EXIT
       generation=\$($TABLET_NIX/nix build --no-link --print-out-paths \
         --extra-experimental-features 'ca-derivations fetch-closure' \
         --extra-substituters '$substituters' \
@@ -100,7 +105,7 @@ if [ -n "$gc" ]; then
     # without): it runs there in the background, logged
     step "Collecting garbage on $host, in the background"
     # shellcheck disable=SC2029 # meant to expand here, on the PC
-    ssh "$host" "mkdir -p /home/root/.local/state/renix && nohup sh -c \"$TABLET_NIX/nix-store --gc; date\" \
+    ssh "$host" "mkdir -p /home/root/.local/state/renix && nohup sh -c \"echo 'renix-gc 7200000000000' > /sys/power/wake_lock; $TABLET_NIX/nix-store --gc; date; echo renix-gc > /sys/power/wake_unlock\" \
       > /home/root/.local/state/renix/gc.log 2>&1 < /dev/null &"
     echo "    its result will be in ~/.local/state/renix/gc.log on $host"
     [ -d "$DIR/root" ] || exit 0
