@@ -37,5 +37,6 @@ let
   call = path: import path { inherit lib pkgs target qtPkgs mkRecipe; };
 in
 {
+  netsurf = call ./netsurf;
   trmnl-remarkable = call ./trmnl-remarkable;
 }

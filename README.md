@@ -139,6 +139,11 @@ Vellum's recipes: updating reNix updates them.
   and pitwall (with nixpkgs' compilers, in place of toltec's: they run on
   Nix's libraries). Other compiled packages aren't available yet, nor are
   packages with files outside `/home/root`.
+- **A few packages come from reNix's own recipes**, because their Vellum
+  recipe can't build in Nix (it installs tools or downloads during its
+  build): netsurf and trmnl-remarkable. They install the same files, under
+  the same names, and reNix keeps them up to date rather than Vellum: a
+  switch warns when you use one.
 
 ### Files that were already there
 

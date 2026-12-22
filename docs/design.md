@@ -98,7 +98,9 @@ reNix/
 │  └─ vellum/         remarkable.vellum.packages: Vellum's packages
 ├─ catalogue/         third-party software, built from its upstream sources
 ├─ vellum/            index.json, Vellum's recipes as data (import.sh),
-│  └─ toolchains/     the build environments of the packages that compile
+│  ├─ toolchains/     the build environments of the packages that compile
+│  └─ recipes/        reNix's own recipes, for Vellum packages that can't
+│                     build from their VELBUILD
 ├─ deploy/            renix-deploy
 ├─ ci/                what CI builds for an app repo
 ├─ templates/tablet/  the user-config skeleton
@@ -253,7 +255,16 @@ folder). A package whose image isn't in `vellum/toolchains/` is left out:
 toltec's Rust and Python images (not made yet), and
 eeems/remarkable-toolchain:5.6.75, whose SDK reMarkable only published for
 x86_64 hosts. So are recipes that install tools (`apt-get`) or download
-during `build()` (netsurf, trmnl-remarkable, the 5.6.75 ones).
+during `build()` (the 5.6.75 ones), unless reNix has its own recipe.
+
+reNix's own recipes (`vellum/recipes/`) stand in for such packages, under
+Vellum's name: netsurf (nixpkgs' image libraries, and NetSurf's libraries
+from nixpkgs' recipes at the commits the fork pins) and trmnl-remarkable
+(nixpkgs' Go, the tablet's Qt rcc). Each installs the files of Vellum's
+package, with the same metadata, so modules/vellum treats it as any other.
+They are exceptions, kept to the packages worth it: reNix maintains them,
+and a switch says so. CI builds and caches them as it does the compiled
+packages.
 
 ### No builds during evaluation
 
