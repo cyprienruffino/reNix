@@ -125,7 +125,8 @@ in
       # C compiled by crates' build scripts (the cc crate), as toltec's
       # older GCC takes it: nixpkgs' defaults to C23 (bool keywords), and
       # makes errors of what were warnings (implicit declarations...)
-      TARGET_CFLAGS = "-std=gnu17 -fpermissive";
+      # (by the target's name: TARGET_CFLAGS only applies to cross builds)
+      CFLAGS_aarch64_unknown_linux_gnu = "-std=gnu17 -fpermissive";
     };
   };
 
