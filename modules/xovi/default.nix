@@ -218,7 +218,8 @@ in
         POST_START_COMMANDS = [ ];
       };
       home.file."xovi-tripletap/config".onChange = ''
-        if systemctl is-active -q xovi-tripletap; then run systemctl restart xovi-tripletap; fi
+        # The tablet's systemctl: activation's PATH has only its own tools
+        if /usr/bin/systemctl is-active -q xovi-tripletap; then run /usr/bin/systemctl restart xovi-tripletap; fi
       '';
     })
   ];

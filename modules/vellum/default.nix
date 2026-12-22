@@ -209,7 +209,8 @@ ${manifest}MANIFEST
           for unit in "$path"/share/renix/vellum/units/*; do
             [ -e "$unit" ] || continue
             case "$(basename "$unit")" in *@.*) continue ;; esac
-            run systemctl try-reload-or-restart "$(basename "$unit")" || warnEcho "Vellum: couldn't restart $(basename "$unit")"
+            # The tablet's systemctl: activation's PATH has only its own tools
+            run /usr/bin/systemctl try-reload-or-restart "$(basename "$unit")" || warnEcho "Vellum: couldn't restart $(basename "$unit")"
           done
         fi
         if [ "$old" != "$path" ] && [ -d "$path/home/root/xovi" ]; then
