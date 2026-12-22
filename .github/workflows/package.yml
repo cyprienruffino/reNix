@@ -54,6 +54,10 @@ jobs:
             extra-trusted-public-keys = ${{ steps.renix.outputs.key }}
       - name: Install cachix
         run: nix profile add nixpkgs#cachix
+      # Vellum's compiled packages build under bubblewrap (lib/vellum), which
+      # needs unprivileged user namespaces: Ubuntu restricts them by default
+      - name: Allow user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Build
         env:
           RENIX: github:cyprienruffino/reNix/${{ steps.renix.outputs.rev }}

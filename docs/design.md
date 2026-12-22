@@ -197,7 +197,9 @@ Nix, in `vellum/builds.nix`:
   as in the container: `/home/root` and `/root` writable but not kept,
   `/usr/bin/env`, and the SDK also at `/opt/codex/<device>/<version>`.
   Some builds write to `/home/root` (oxide installs Zig's build output
-  there before installing it in its tree).
+  there before installing it in its tree). It needs unprivileged user
+  namespaces, which Ubuntu restricts by default
+  (`kernel.apparmor_restrict_unprivileged_userns=0` lifts it; CI does).
 - **What builds download** (Zig packages, crates, Go modules...) is fetched
   beforehand in a fixed-output derivation, pinned by its hash in
   `vellum/builds.nix`, then put where the build looks for it; the build
