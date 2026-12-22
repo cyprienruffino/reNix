@@ -189,9 +189,9 @@ upstream's files and copies them under `/home/root`.
 Vellum's `build()` runs in a container image (vbuild): reMarkable's SDK
 (eeems/remarkable-toolchain), toltec's images (Rust, Go, Python), or a
 package's own (oxide's). reNix rebuilds those images' environments with
-Nix, in `vellum/builds.nix`:
+Nix, in `vellum/toolchains/`:
 
-- **The SDKs** (`lib/vellum/codex-sdk.nix`) are reMarkable's public
+- **The SDKs** (`vellum/toolchains/codex-sdk.nix`) are reMarkable's public
   installers, fetched by their checksums and run in a derivation (their
   post-relocation scripts get their interpreters' paths first). They're the
   same SDKs as the images', for the build machine's system (x86_64 or
@@ -212,14 +212,17 @@ Nix, in `vellum/builds.nix`:
   (`kernel.apparmor_restrict_unprivileged_userns=0` lifts it; CI does).
 - **What builds download** (Zig packages, crates, Go modules...) is fetched
   beforehand in a fixed-output derivation, pinned by its hash in
-  `vellum/builds.nix`, then put where the build looks for it; the build
+  `vellum/toolchains/default.nix`, then put where the build looks for it; the build
   itself has no network.
 - **One derivation per VELBUILD**: it runs `build()`, strips as vbuild
   does, then each package's and subpackage's `package()` into an output of
   its own. The 5 GB build tree isn't kept, and the outputs may not refer
   to the SDK or the downloads.
 - **Built by CI**, on arm64 runners (ci/package.nix lists them), and cached:
-  the SDK's 3.5 GB never reach the cache or the tablets.
+  the SDK's 3.5 GB never reach the cache or the tablets. Building them, the
+  SDKs and the downloads requires the `renix-toolchains` system feature,
+  which only CI declares (`extra-system-features`): a tablet that misses
+  the cache stops at once instead of downloading SDKs to build them.
 
 So far: oxide (3.4, 16 packages), whose programs match Vellum's published
 build (same files, same libraries and RUNPATH, same sizes, differing in a
@@ -227,7 +230,7 @@ few dozen bytes each: the build ID and a few embedded values); tun (the
 TUN kernel module for each arm64 tablet), and the xovi extensions built
 with the SDK alone (fix-ebook-links, fix-ligature-text,
 ebook-fit-to-height, highlight-reflow). A package whose image isn't in
-`vellum/builds.nix` is left out: toltec's images (keyd, netsurf, the Rust
+`vellum/toolchains/` is left out: toltec's images (keyd, netsurf, the Rust
 and Go apps...), and eeems/remarkable-toolchain:5.6.75, whose SDK reMarkable
 only published for x86_64 hosts (and whose packages install tools or
 download during `build()`).

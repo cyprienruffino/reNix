@@ -1,5 +1,5 @@
-# What Vellum's packages that compile (build()) need, as Nix provides it
-# (lib/vellum):
+# The toolchains Vellum's packages that compile (build()) need, as Nix
+# provides them (lib/vellum builds the packages with them):
 #
 # - images: the container image each build() runs in (as index.json
 #   records it), as an environment: reMarkable's SDKs (in /opt/codex, as
@@ -9,28 +9,13 @@
 #   the build looks for it.
 #
 # Only what's here builds: other compiled packages are left out.
-{ lib, pkgs, codexSdk }:
+#
+# toolchainFeatures: what building them requires of the machine (lib/vellum).
+{ lib, pkgs, toolchainFeatures }:
 
 let
-  # Zig, from its official release (as oxide's image has it)
-  zig_0_17 = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
-    pname = "zig";
-    version = "0.17.0";
-    src = pkgs.fetchurl {
-      url = "https://ziglang.org/download/${finalAttrs.version}/zig-${pkgs.stdenvNoCC.buildPlatform.parsed.cpu.name}-linux-${finalAttrs.version}.tar.xz";
-      sha256 = {
-        x86_64 = "1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026";
-        aarch64 = "9e8d11661d4ae3bd57702a3832781e23ad151dde5798e16a5ccd503f65234ff8";
-      }.${pkgs.stdenvNoCC.buildPlatform.parsed.cpu.name};
-    };
-    # Static, and finds its lib/ next to itself
-    dontFixup = true;
-    installPhase = ''
-      mkdir -p $out/share $out/bin
-      cp -r . $out/share/zig
-      ln -s $out/share/zig/zig $out/bin/zig
-    '';
-  });
+  codexSdk = pkgs.callPackage ./codex-sdk.nix { inherit toolchainFeatures; };
+  zig_0_17 = pkgs.callPackage ./zig.nix { inherit toolchainFeatures; };
 
   # eeems/remarkable-toolchain's base (Eeems/images): Ubuntu with
   # build-essential, bc, curl, file, git, lzop, python3, zstd and OpenSSL's

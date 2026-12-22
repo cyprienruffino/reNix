@@ -50,6 +50,8 @@ jobs:
           install_url: ${{ steps.renix.outputs.nix }}
           extra_nix_config: |
             experimental-features = nix-command flakes
+            # Builds Vellum's compiled packages (lib/vellum): tablets don't
+            extra-system-features = renix-toolchains
             extra-substituters = ${{ steps.renix.outputs.substituter }}
             extra-trusted-public-keys = ${{ steps.renix.outputs.key }}
       - name: Install cachix

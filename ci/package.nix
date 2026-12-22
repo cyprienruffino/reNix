@@ -6,7 +6,7 @@
 #     its source (remarkable.appload.apps.<name>.src = <source>)
 #   kind = "flake": the flake's renixPackages, the entries its home-manager
 #     module declares to remarkable.packages (reTerm's), and for reNix, the
-#     Vellum packages that compile (vellum/builds.nix)
+#     Vellum packages that compile (vellum/toolchains)
 #   source: the repo, as a flake reference with its revision, as the config's
 #     input locks it (e.g. github:owner/repo/<rev>)
 #

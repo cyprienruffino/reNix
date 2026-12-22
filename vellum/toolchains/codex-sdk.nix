@@ -11,7 +11,8 @@
 #
 #   (codexSdk { version = "5.8.203"; device = "ferrari"; }).setup
 #   # . it to set up the environment, as $ENVIRONMENT_SETUP
-{ lib, stdenvNoCC, fetchurl, python3, file, which, xz, zstd, bubblewrap }:
+# toolchainFeatures: what building it requires of the machine (lib/vellum)
+{ lib, stdenvNoCC, fetchurl, python3, file, which, xz, zstd, bubblewrap, toolchainFeatures }:
 
 let
   # Each SDK by version and device, from Vellum's images (Eeems/images):
@@ -58,7 +59,7 @@ let
     ferrari = "environment-setup-cortexa53-crypto-remarkable-linux";
     chiappa = "environment-setup-cortexa55-remarkable-linux";
   };
-  sdk = sdks.${version} or (throw "reNix: no reMarkable SDK ${version} known (lib/vellum/codex-sdk.nix)");
+  sdk = sdks.${version} or (throw "reNix: no reMarkable SDK ${version} known (vellum/toolchains/codex-sdk.nix)");
   host = stdenvNoCC.buildPlatform.parsed.cpu.name;
   hash = sdk.${device}.${host} or (throw "reNix: no reMarkable SDK ${version} for ${device} on ${host}");
 in
@@ -66,16 +67,18 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "remarkable-sdk-${device}";
   inherit version;
 
-  src = fetchurl {
+  # Its download too (500 MB+) needs toolchainFeatures
+  src = (fetchurl {
     url = "https://storage.googleapis.com/remarkable-codex-toolchain/${sdk.release}/remarkable-production-image-${version}-${device}-public-${host}-toolchain.sh";
     sha256 = hash;
-  };
+  }).overrideAttrs { requiredSystemFeatures = toolchainFeatures; };
 
   # Its archive is xz (5.x) or zstd (6.x)
   nativeBuildInputs = [ python3 file which xz zstd bubblewrap ];
   dontUnpack = true;
   # It's prebuilt and relocated by its own installer: nothing to patch
   dontFixup = true;
+  requiredSystemFeatures = toolchainFeatures;
 
   installPhase = ''
     runHook preInstall

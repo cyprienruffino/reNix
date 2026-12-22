@@ -6,10 +6,14 @@
 # kept as scripts in share/renix/vellum/hooks/, run by modules/vellum.
 #
 # Packages that compile in build() (in their own container images) build in
-# Nix's version of that image (vellum/builds.nix): one derivation runs the
+# Nix's version of that image (vellum/toolchains): one derivation runs the
 # build, which each package or subpackage then takes its files from. Those
 # whose image isn't there are left out.
-{ lib, pkgs, vellum, index }:
+# toolchainFeatures: what building a compiled package (and its SDKs and
+# downloads) requires of the machine. Only reNix's CI declares
+# renix-toolchains, so a tablet that misses the cache stops at once rather
+# than downloading SDKs to build it; a local test may pass [ ].
+{ lib, pkgs, vellum, index, toolchainFeatures ? [ "renix-toolchains" ] }:
 
 let
   # Vellum's sources and the index must come from the same commit
@@ -22,10 +26,7 @@ let
     then "${vellum}/packages/${source.pkg}/${source.name}"
     else pkgs.fetchurl { inherit (source) url sha512; name = lib.strings.sanitizeDerivationName source.name; };
 
-  builds = import ../../vellum/builds.nix {
-    inherit lib pkgs;
-    codexSdk = pkgs.callPackage ./codex-sdk.nix { };
-  };
+  builds = import ../../vellum/toolchains { inherit lib pkgs toolchainFeatures; };
   imageOf = info: builds.images.${info.image} or null;
 
   # What every step runs first: the sources in $srcdir (or, with tree, a
@@ -101,6 +102,7 @@ let
       outputHashMode = "recursive";
       outputHashAlgo = "sha256";
       outputHash = f.hash;
+      requiredSystemFeatures = toolchainFeatures;
       SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
       buildCommand = prelude { inherit pkg info; } + f.fetch;
     };
@@ -156,6 +158,7 @@ let
       name = "${pkg}-${info.version}-r${info.release}-build";
       nativeBuildInputs = image.tools ++ (with pkgs; [ bubblewrap bc file git lzop python3 zstd which perl ]);
       outputs = map (outputNameOf info) ([ info.main ] ++ info.subpackages);
+      requiredSystemFeatures = toolchainFeatures;
       dontFixup = true;
       # The tablet's files only: not the SDK, nor what was fetched for it
       disallowedReferences = image.sdks ++ lib.optional (fetched != null) fetched;
