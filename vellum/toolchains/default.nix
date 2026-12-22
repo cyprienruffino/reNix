@@ -51,6 +51,7 @@ in
     "ghcr.io/toltec-dev/base:v4.0" = toltec.base;
     "ghcr.io/toltec-dev/golang:v4.0" = toltec.golang;
     "ghcr.io/toltec-dev/rust:v4.0" = toltec.rust;
+    "ghcr.io/toltec-dev/python:v4.0" = toltec.python;
   };
 
   # Recipes whose image is here, but whose build() can't run without the

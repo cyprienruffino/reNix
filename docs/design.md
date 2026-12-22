@@ -258,8 +258,9 @@ ebook-fit-to-height, highlight-reflow); on toltec's images, keyd,
 netevent, zerotier-one, pitwall (whose Go modules are pinned as a vendor
 folder), and the Rust ones, whose crates are too: bandwhich,
 chessmarkable, doomarkable, qtfblight, and fourcolour, retaskable and
-saver-remarkable (with `rcc`). A package whose image isn't in
-`vellum/toolchains/` is left out: toltec's Python image (not made yet), and
+saver-remarkable (with `rcc`); and puzzles, on toltec's Python image, whose
+Python has okp, the one package a recipe pip-installs (pip finds it there).
+A package whose image isn't in `vellum/toolchains/` is left out:
 eeems/remarkable-toolchain:5.6.75, whose SDK reMarkable only published for
 x86_64 hosts. So are recipes that install tools (`apt-get`) or download
 during `build()` (the 5.6.75 ones), unless reNix has its own recipe.

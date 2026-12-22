@@ -92,6 +92,15 @@ let
   # Rust for the tablet's side: on an x86_64 PC, the cross rustc, with the
   # target's standard library
   inherit (target.buildPackages) rustc cargo;
+
+  okp = ps: ps.buildPythonPackage rec {
+    pname = "okp";
+    version = "0.0.54";
+    src = ps.fetchPypi { inherit pname version; hash = "sha256-6ko8swMI7oEMxi5LteVwORYz1nxwQkh0CxTs381POwM="; };
+    pyproject = true;
+    build-system = [ ps.setuptools ];
+    dependencies = [ ps.future ];
+  };
 in
 {
   base = image { };
@@ -117,6 +126,13 @@ in
       # makes errors of what were warnings (implicit declarations...)
       TARGET_CFLAGS = "-std=gnu17 -fpermissive";
     };
+  };
+
+  # Python and pip, with what recipes pip-install already there (pip then
+  # has nothing to download): okp, rmkit's transpiler
+  python = image {
+    # (3.12: okp needs future, which nixpkgs has up to it)
+    tools = [ (pkgs.buildPackages.python312.withPackages (ps: [ ps.pip (okp ps) ])) ];
   };
 
   # A package's crates (from its Cargo.lock), fetched as a vendor folder

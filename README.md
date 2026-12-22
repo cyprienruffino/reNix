@@ -137,7 +137,8 @@ Vellum's recipes: updating reNix updates them.
   fix-ebook-links, fix-ligature-text, ebook-fit-to-height and
   highlight-reflow (with reMarkable's SDK), keyd, netevent, zerotier-one,
   pitwall, bandwhich, chessmarkable, doomarkable, qtfblight, fourcolour,
-  retaskable and saver-remarkable (with nixpkgs' compilers and Rust, in
+  retaskable, saver-remarkable and puzzles (with nixpkgs' compilers, Rust
+  and Python, in
   place of toltec's: they run on Nix's libraries). Other compiled packages aren't available yet, nor are
   packages with files outside `/home/root`.
 - **A few packages come from reNix's own recipes**, because their Vellum
