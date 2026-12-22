@@ -75,7 +75,9 @@ in
           run env VELLUM_PURGE=0 "$1/share/renix/vellum/hooks/$2" || warnEcho "Vellum: $2 failed for $1"
         fi
       }
-      renixVellumOld() { [ -f "${state}" ] && grep "^$1 " "${state}" | cut -d' ' -f2; }
+      # The path a package had at the last switch, if any (empty otherwise:
+      # activation runs with errexit and pipefail, so no failing grep)
+      renixVellumOld() { if [ -f "${state}" ]; then awk -v n="$1" '$1 == n { print $2 }' "${state}"; fi; }
       while read -r name path; do
         [ -n "$name" ] || continue
         old=$(renixVellumOld "$name")
