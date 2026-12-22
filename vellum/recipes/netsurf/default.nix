@@ -1,8 +1,8 @@
 # NetSurf for the reMarkable (github.com/MaicroNotHard/netsurf-reMarkable),
 # an AppLoad app drawing through qtfb. Vellum's VELBUILD installs build tools
 # with apt-get, and its scripts download and build the image libraries and
-# clone NetSurf's: here, the libraries are nixpkgs' (from cache.nixos.org),
-# but for libcss, newer, and the fork's libnsfb, with the fork's browser.
+# clone NetSurf's: here, the image libraries are nixpkgs', and NetSurf's are
+# built by nixpkgs' recipes from the commits the scripts pin.
 # The same files as Vellum's package, but for the qtfb shim the manifest
 # preloads (Nix-linked, as the browser is); Choices, external.manifest.json
 # and icon.png are Vellum's (MIT).
@@ -12,12 +12,25 @@ let
   version = "0.5.0";
   commit = "125e7e10d044e6eef1fa391a979067fb1c18cb3c";
 
-  # What isn't nixpkgs': the fork's libnsfb (its reMarkable surface: screen,
-  # pen and touch input), and the NetSurf libraries the browser needs newer
-  # than nixpkgs' releases, at the commits scripts/versions.sh pins
+  # NetSurf's libraries at the commits scripts/versions.sh pins, by
+  # nixpkgs' name (their GitHub mirrors), and the fork's libnsfb (its
+  # reMarkable surface: screen, pen and touch input). nixpkgs' releases
+  # build, but the browser then crashes on its first page.
   pins = {
-    # CSS_UNIT_CALC...
+    netsurf-buildsystem = { repo = "buildsystem"; rev = "771d7cb0691831aa5962855015b2f25ec527a9ee"; hash = "sha256-sAwuqhkqJwJvcAnp3tgB8KU+bjRZB1v7UVrXzaYGoBY="; };
     libcss = { rev = "104d87fde48b9e022cd3cdad28aeb4d8cc0a0c5a"; hash = "sha256-/qT/cK0o5Be2aUeXBZulgmCoSuj8sc4JhTBKQNJifh0="; };
+    libdom = { rev = "f69781e1f062444b5af3f62d431d7d94018da53b"; hash = "sha256-PvmhhEgg7AQQ8oky4j2zZqk+yR7yPkUXJ/wE5g0bs5M="; };
+    libhubbub = { rev = "6651b8cf87a4aa87bcdb2ff024a02659cd3f9402"; hash = "sha256-m2rJPg7ojn6zj5KnKnsoZ1rihr1SCnRy0woo49t4G5I="; };
+    libnsbmp = { rev = "ea063c9f46acb43e90208da14073332b505ef7e7"; hash = "sha256-OnlkSLdY1zNE0oYV8JjgrWAxBg3IImgErC9JEFur6D0="; };
+    libnsgif = { rev = "24ddb6421c31669bc10f73308825ac9dd4e29229"; hash = "sha256-sIosWEIBKlcvZBtTpaVL8u6/8901Led3yFv7eKgep2k="; };
+    libnslog = { rev = "9c19d16e196a5226ed89f3aa8c4befffeff716fe"; hash = "sha256-qy2RNDcGOrqJk4oP9me3Q8qv+lI4QZJhNJlS8jIIKL8="; };
+    libnspsl = { rev = "82815c2bc7fd70d1b6afccfa89a9a0f3fa73db8a"; hash = "sha256-8PIjyCgwAToxC6p7sKJeaA+M6+XvXcZRmtgLfn1Jzak="; };
+    libnsutils = { rev = "0bd39060740b6163bd50875326654a722df97eb2"; hash = "sha256-5Mm7rBfT1/PVc/YexXs6joJBLt9XB2RBaUBkMs4W/h4="; };
+    libparserutils = { rev = "6b0cbf086ca8eb8fe74b69f0c9ecf274eb2397ca"; hash = "sha256-p29oSfGHz35Ct7qeqsHW3USrdxfn2Xa3KQouDf3VDmM="; };
+    libsvgtiny = { rev = "7ede71b572a1672ee9ddb7b3e626ddb17b4c8170"; hash = "sha256-1S6qYNUbElU0L4hSCn1ecZcExmwStUmSWVl+z8FVjzU="; };
+    libutf8proc = { rev = "0d22740b0de2636307cb95c928b244263ed17caa"; hash = "sha256-CODRA8JMu57UhTEmNCFr65qJ3CEZP5Z5xmTdtUJM9aM="; };
+    libwapcaplet = { rev = "c7c128d3eb3223b216c974471f82e9337fbcf4ba"; hash = "sha256-ckfR5FoF6xN00SFQF+CBz4jppn6Z2KJVrj2zuuLVF4A="; };
+    nsgenbind = { rev = "44c6736937ae17d4065d02959b82813b8f06a51e"; hash = "sha256-clFrikd1uhMQuVcdpAuToIcwkWMdRRNurkkB9GFVmvA="; };
     libnsfb = { owner = "MaicroNotHard"; repo = "libnsfb-reMarkable"; rev = "276bedfc7108f8ce2e596454688cead253fc783d"; hash = "sha256-EaqmGIpegd7vyZxHtyxOSTj0S6cmhZHtEQirChozemQ="; };
   };
   fetch = name: pin: pkgs.fetchFromGitHub {
@@ -26,8 +39,7 @@ let
     inherit (pin) rev hash;
   };
 
-  # NetSurf's libraries, nixpkgs' (from cache.nixos.org, as CI builds
-  # natively), with the fork's libnsfb. Cross-compiling from an x86_64 PC
+  # nixpkgs' recipes, with those sources. Cross-compiling from an x86_64 PC
   # (local tests), NetSurf's buildsystem needs BUILD_CC (cc) for the build
   # machine, and nixpkgs' pkg-config by the target's name.
   netsurfLibraries = [ "netsurf-buildsystem" "libcss" "libdom" "libhubbub" "libnsbmp" "libnsfb" "libnsgif" "libnslog" "libnspsl" "libnsutils" "libparserutils" "libsvgtiny" "libutf8proc" "libwapcaplet" "nsgenbind" ];

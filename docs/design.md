@@ -258,8 +258,9 @@ x86_64 hosts. So are recipes that install tools (`apt-get`) or download
 during `build()` (the 5.6.75 ones), unless reNix has its own recipe.
 
 reNix's own recipes (`vellum/recipes/`) stand in for such packages, under
-Vellum's name: netsurf (nixpkgs' libraries, but for libcss, at the commit
-the fork pins, and the fork's libnsfb) and trmnl-remarkable
+Vellum's name: netsurf (nixpkgs' image libraries, and NetSurf's libraries
+from nixpkgs' recipes at the commits the fork pins: with nixpkgs' releases
+it builds but crashes) and trmnl-remarkable
 (nixpkgs' Go, the tablet's Qt rcc). Each installs the files of Vellum's
 package, with the same metadata, so modules/vellum treats it as any other.
 They are exceptions, kept to the packages worth it: reNix maintains them,
