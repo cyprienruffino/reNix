@@ -51,7 +51,7 @@ in
 {
   options.remarkable.keepGenerations = lib.mkOption {
     type = lib.types.ints.positive;
-    default = 5;
+    default = 3;
     description = ''
       How many home-manager generations (and of the profile's) a switch
       keeps, the current one included: older ones become garbage, which Nix

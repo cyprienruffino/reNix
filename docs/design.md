@@ -31,8 +31,8 @@ Not goals:
   the A/B pair.
 - **`/home` (~45 GB) is the only persistent, writable place.** Updates
   don't touch it; the user's documents live there too.
-- **4 Cortex-A53 cores and 2 GB of RAM.** Kernel 6.12, with user and mount
-  namespaces.
+- **4 Cortex-A53 cores (Paper Pro) or 2 Cortex-A55 (Move), and 2 GB of
+  RAM.** Kernel 6.12, with user and mount namespaces.
 - **xochitl, the reMarkable interface, loads xovi through `LD_PRELOAD`.**
   `~/xovi/start` sets that up in a tmpfs drop-in and restarts xochitl, by
   hand after each reboot: an extension broken by an update can't cause a
@@ -97,7 +97,8 @@ reNix/
 │  ├─ xovi/           remarkable.xovi: xovi, extensions, scripts, tripletap
 │  └─ vellum/         remarkable.vellum.packages: Vellum's packages
 ├─ catalogue/         third-party software, built from its upstream sources
-├─ vellum/            index.json, Vellum's recipes as data (import.sh)
+├─ vellum/            index.json, Vellum's recipes as data (import.sh),
+│  └─ toolchains/     the build environments of the packages that compile
 ├─ deploy/            renix-deploy
 ├─ ci/                what CI builds for an app repo
 ├─ templates/tablet/  the user-config skeleton
@@ -249,9 +250,10 @@ A package reaches the tablet in one of three ways, by preference:
 
 1. **The binary cache**, [renix.cachix.org](https://renix.cachix.org),
    which every tablet's `nix.conf` lists. CI fills it on GitHub's arm64
-   runners: reNix's workflow builds the catalogue, and each app repo's
-   workflow (reNix's reusable [package.yml](../.github/workflows/package.yml))
-   builds its app exactly as a config does. A config gets these builds when
+   runners: reNix's workflow builds the catalogue and the Vellum packages
+   that compile, and each app repo's workflow (reNix's reusable
+   [package.yml](../.github/workflows/package.yml)) builds its app exactly
+   as a config does. A config gets these builds when
    its nixpkgs follows reNix's and its lock has the repos' latest commits.
 2. **A PC, with `renix-deploy`**, for what no CI builds (an app being
    worked on): it cross-compiles and publishes the result as the tablet's
@@ -312,7 +314,7 @@ Requirements:
 
 ## Garbage collection
 
-- **A switch keeps the last 5 generations** (`remarkable.keepGenerations`)
+- **A switch keeps the last 3 generations** (`remarkable.keepGenerations`)
   and deletes older ones: a count, not an age, since tablets are switched
   irregularly.
 - **Nix collects by itself when space runs low**: `min-free` and `max-free`
@@ -350,9 +352,9 @@ on the tablet, freed 4.7 GiB in about 10 minutes.
 
 ## Known limitations
 
-- The Qt 6.10 nixpkgs and the catalogue's QML patches follow the tablet's
-  current OS: an OS update that changes its Qt version, or the QML the
-  patches change, needs them updated.
+- The Qt 6.10 nixpkgs follows the tablet's current OS, as Vellum's QML
+  patches do: an OS update that changes its Qt version needs it updated,
+  and one that changes the QML a patch changes needs Vellum's update.
 - Only x86_64 Linux PCs cross-compile for the tablet. An aarch64 PC (Apple
   silicon, through a Linux builder) could build the native derivation
   directly, without the cross toolchain; `renix-deploy` doesn't yet.

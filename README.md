@@ -3,18 +3,17 @@
 Nix and [home-manager](https://github.com/nix-community/home-manager) for
 the reMarkable Paper Pro and Paper Pro Move.
 
-In early dev. Don't use it over [Vellum](https://github.com/vellum-dev/vellum) 
+In early dev. Don't use it over [Vellum](https://github.com/vellum-dev/vellum)
 and [ReManager](https://remanager.io/) unless you have a very good reason to do so.
 
 Declare everything you add to your tablet in one configuration: AppLoad
 apps, xovi and its extensions, QML patches, command-line tools, and their
-settings. Switch to it from the tablet or from a PC, and roll back to any
+settings. Switch to it from the tablet or from a PC, and roll back to an
 earlier generation. reMarkable's own system is left alone: reNix lives in
 `/home`, and survives reboots and OS updates.
 
 - **AppLoad apps**, built from their sources.
-- **xovi and AppLoad**, built from their upstream sources
-  ([the catalogue](#the-catalogue)).
+- **xovi and AppLoad**, built from their upstream sources.
 - **Vellum's packages**: extensions, QML patches and tools, by name, from
   their [Vellum](https://vellum.delivery) recipes.
 - **Anything from nixpkgs**: git, a compiler, Claude Code...
@@ -23,6 +22,7 @@ earlier generation. reMarkable's own system is left alone: reNix lives in
 - **Deploying from a PC**: an app you're working on is cross-compiled on
   the PC, and the tablet uses that build as its own.
 
+How it works, and why: [docs/design.md](docs/design.md).
 
 ## Installing
 
@@ -63,14 +63,9 @@ nix flake init -t github:cyprienruffino/reNix
 
 Apply changes with `home-manager switch` on the tablet, or from a PC (see
 [Deploying from a PC](#deploying-from-a-pc)). `home-manager generations`
-lists the earlier ones, to roll back to.
-
-Nix itself is one of the configuration's packages: updating reNix
-(`nix flake update reNix`) updates it, like everything else. A tablet whose
-`nix.conf` predates this (no `fetch-closure` in its `experimental-features`)
-needs it for its first switch on the tablet:
-`NIX_CONFIG='extra-experimental-features = fetch-closure' home-manager switch`.
-`renix-deploy` needs nothing.
+lists the earlier ones, to roll back to. Nix itself is one of the
+configuration's packages: updating reNix (`nix flake update reNix`)
+updates it, like everything else.
 
 ### AppLoad apps
 
@@ -93,69 +88,55 @@ switch. Apps' data (`~/.local/share/<app>`...) is never touched.
 remarkable.xovi = {
   enable = true;
   extensions = {
-    appload = { };                  # from the catalogue
+    appload = { };                  # built by reNix
     qt-resource-rebuilder = { };
     xochitl-helpers.src = inputs.xochitl-helpers;   # from its source
   };
-  tripletap.enable = true;          # press the power button 3 times to start xovi (Vellum's)
+  tripletap.enable = true;          # press the power button 3 times to start xovi
   tripletap.settings.TRIGGER_ACTION = "toggle";
   scripts.pre-start.my-hook = "${myHook}/bin/my-hook";   # run by ~/xovi/start
 };
 ```
 
+reNix builds xovi and its scripts, AppLoad and qt-resource-rebuilder (which
+QML patches rely on) itself, from their upstream releases. Other extensions
+and QML patches come from [Vellum](#vellum-packages).
+
 xovi loads extensions when xochitl starts: after a switch that changes
 them, run `~/xovi/start`. It restarts xochitl, closing what's open, so
-reNix never runs it for you. A switch also warns about what needs doing by
-hand: rebuilding qt-resource-rebuilder's hashtab after an OS update
-(`~/xovi/rebuild_hashtable`), or a boot unit missing after an OS update
-(re-run the installer).
-
-Other extensions and QML patches come from [Vellum](#vellum-packages).
-
-### The catalogue
-
-What reNix itself is built on, from upstream sources at pinned releases,
-and cached:
-
-| | |
-| --- | --- |
-| [xovi](https://github.com/asivery/xovi) | xovi itself, and its `start`, `stock` and `debug` scripts |
-| [AppLoad](https://github.com/asivery/rm-appload) | with its qtfb shims |
-| [qt-resource-rebuilder](https://github.com/asivery/rm-xovi-extensions) | for QML patches |
+reNix never runs it for you, and never starts xovi at boot: an extension
+broken by an OS update can't lock you out. A switch also warns about what
+needs doing by hand, such as rebuilding qt-resource-rebuilder's hashtab
+after an OS update (`~/xovi/rebuild_hashtable`).
 
 ### Vellum packages
 
-Everything else packaged for [Vellum](https://vellum.delivery), reMarkable's
-package manager, installs by name, built from its own recipe (its
-VELBUILD), as Vellum's maintainers keep it up to date: xovi extensions,
-QML patches, tools.
+Everything packaged for [Vellum](https://vellum.delivery), reMarkable's
+community package manager, installs by name, built from its own recipe
+(its VELBUILD), which Vellum's maintainers keep up to date:
 
 ```nix
 remarkable.vellum.packages = [ "rm-shot" "bluetooth-settings" "ghostbuster" ];
 ```
 
-Their dependencies come along. What reNix provides itself (xovi, AppLoad,
-qt-resource-rebuilder) always comes from the catalogue: a switch refuses
-Vellum's packages of it, and says what to enable when a package needs it.
-Nothing is installed twice: a file that a Vellum package and the rest of
-your configuration both place fails the switch, and so do packages that
-Vellum says conflict.
+Their dependencies come along, and their hooks run as Vellum runs them.
+After a switch that changes xovi's files, run `~/xovi/start`. reNix pins
+Vellum's recipes: updating reNix updates them.
 
-Their hooks run as Vellum runs them. After a switch that changes xovi's
-files, run `~/xovi/start`. A package's boot units (tripletap's...) are put
-on the root filesystem by the installer, not by a switch: re-run it when
-a switch says one is missing. A switch also warns when the OS is outside a
-package's range. reNix pins Vellum's recipes: updating reNix updates them.
-
-Packages that compile code build in a Nix version of the container image
-Vellum builds them in (reMarkable's SDK and the same tools), with what
-their build downloads pinned in advance. reNix's CI builds them and
-caches the result, so tablets download them. So far those are
-[oxide](https://oxide.eeems.codes), tun and the xovi extensions built with
-reMarkable's SDK alone (fix-ebook-links, fix-ligature-text,
-ebook-fit-to-height, highlight-reflow); other compiled packages aren't
-available yet. Packages with other files outside `/home/root` aren't
-supported.
+- **Nothing is installed twice.** Vellum's packages of what reNix builds
+  itself (xovi, AppLoad, qt-resource-rebuilder) are refused, and a switch
+  says what to enable when a package needs one. A file that a Vellum package
+  and the rest of your configuration both place fails the switch, and so do
+  packages that Vellum says conflict.
+- **Boot units** (tripletap's...) are put on the root filesystem by the
+  installer, not by a switch: re-run it when a switch says one is missing.
+- **OS versions**: a switch warns when the OS is outside a package's range.
+- **Packages that compile code** build in a Nix version of the environment
+  Vellum builds them in, and reNix's CI caches them, so tablets download
+  them: [oxide](https://oxide.eeems.codes), tun, and the xovi extensions
+  fix-ebook-links, fix-ligature-text, ebook-fit-to-height and
+  highlight-reflow. Other compiled packages aren't available yet, nor are
+  packages with files outside `/home/root`.
 
 ### Files that were already there
 
@@ -170,18 +151,20 @@ does.
 
 ### Old generations
 
-A switch keeps the last 5 generations (`remarkable.keepGenerations`). Nix
+A switch keeps the last 3 generations (`remarkable.keepGenerations`). Nix
 deletes what they no longer use by itself when free space drops below
 3 GiB; `renix-deploy --gc` (below) does it right away.
 
 ## The binary cache
 
-Everything reNix builds is cached on
+What reNix builds is cached on
 [renix.cachix.org](https://renix.cachix.org), which every tablet's
 `nix.conf` lists, so a switch downloads it rather than compiling. CI fills
-it on arm64 runners: reNix's workflow builds the catalogue, and an app's
-repo can build its app with reNix's reusable workflow,
-[package.yml](.github/workflows/package.yml).
+it on arm64 runners: reNix's workflow builds xovi, AppLoad and the
+compiled Vellum packages, and an app's repo can build its app with
+reNix's reusable workflow, [package.yml](.github/workflows/package.yml).
+Vellum packages that only copy files aren't cached: the tablet downloads
+upstream's files and copies them itself.
 
 For the cache to apply, your configuration's nixpkgs must follow reNix's
 (`nixpkgs.follows = "reNix/nixpkgs"`, as in the template), and its lock
@@ -191,8 +174,7 @@ must have the latest commits: `nix flake update`.
 
 Instead of switching on the tablet, you can keep your configuration on a
 PC, Linux or macOS, and deploy it from there. The PC needs
-[Nix](https://nixos.org/download/), which installs on any Linux
-distribution and on macOS, with flakes enabled
+[Nix](https://nixos.org/download/) with flakes enabled
 (`experimental-features = nix-command flakes` in `~/.config/nix/nix.conf`).
 Then `renix-deploy` switches a tablet to your configuration:
 
