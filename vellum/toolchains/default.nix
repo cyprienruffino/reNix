@@ -11,12 +11,12 @@
 # Only what's here builds: other compiled packages are left out.
 #
 # toolchainFeatures: what building them requires of the machine (lib/vellum).
-{ lib, pkgs, toolchainFeatures }:
+{ lib, pkgs, qtPkgs, toolchainFeatures }:
 
 let
   codexSdk = pkgs.callPackage ./codex-sdk.nix { inherit toolchainFeatures; };
   zig_0_17 = pkgs.callPackage ./zig.nix { inherit toolchainFeatures; };
-  toltec = import ./toltec.nix { inherit lib pkgs; };
+  toltec = import ./toltec.nix { inherit lib pkgs qtPkgs; };
 
   # eeems/remarkable-toolchain's base (Eeems/images): Ubuntu with
   # build-essential, bc, curl, file, git, lzop, python3, zstd and OpenSSL's
@@ -50,6 +50,7 @@ in
     # toltec's, from nixpkgs (toltec.nix): C and C++ apps, Go
     "ghcr.io/toltec-dev/base:v4.0" = toltec.base;
     "ghcr.io/toltec-dev/golang:v4.0" = toltec.golang;
+    "ghcr.io/toltec-dev/rust:v4.0" = toltec.rust;
   };
 
   # Recipes whose image is here, but whose build() can't run without the
@@ -61,6 +62,15 @@ in
   fetches = {
     # Go modules, as vendor folders
     pitwall = toltec.goVendor { hash = "sha256-1A4snaMM1yYJixp4SNGv5z6aQgXiRPE6pm+5ksD/IQc="; };
+
+    # Crates, as vendor folders
+    bandwhich = toltec.cargoVendor { hash = "sha256-SedQ+SrSK7tHpJeTVZO00NCv0od5qfXNRpUdp6f32vc="; };
+    chessmarkable = toltec.cargoVendor { hash = "sha256-2uf71EAQ9cB/zAQvMBfZdGZ0bj5mIgZJeACHFTxKuDA="; dir = "chessmarkable-0.8.1-1"; };
+    doomarkable = toltec.cargoVendor { hash = "sha256-MU8ANTkgfB+riEeAWg0ZgUa5BVtfWJ8uWKRsAIOmEc8="; };
+    fourcolour = toltec.cargoVendor { hash = "sha256-y471d7IiS0NTgX52CcXZVtUlJGwWCxGmZMDRIaVmQso="; dir = "app/backend"; };
+    retaskable = toltec.cargoVendor { hash = "sha256-a/QWs8YfXALo5Pkl5piKVHSRacu2xuwD2qXi1ZC5vXk="; dir = "reTaskable-1.0.5/app/backend"; };
+    saver-remarkable = toltec.cargoVendor { hash = "sha256-vkeXCKZM5RsYzKhC/FDl3WKUkpG8PrE08gCiFDYvtBw="; };
+    qtfblight = toltec.cargoVendor { hash = "sha256-mtZbrP7TlpfihZCtEfKPok6Vu2+ZLhAQNDXvq0NnycQ="; };
 
     # libghostty-vt's Zig packages, into Zig's package cache
     oxide = {

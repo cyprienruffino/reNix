@@ -7,7 +7,7 @@
 # What recipes rely on is kept: /opt/x-tools/switch-aarch64.sh sets the same
 # variables (CROSS_COMPILE, CHOST, SYSROOT, PKG_CONFIG_LIBDIR...), and the
 # compiler goes by toltec's names (aarch64-remarkable-linux-gnu-gcc...).
-{ lib, pkgs }:
+{ lib, pkgs, qtPkgs }:
 
 let
   # The tablet's side: natively on an arm64 builder (reNix's CI), cross from
@@ -53,20 +53,45 @@ let
     export NIX_LDFLAGS_${cc.suffixSalt}="''${NIX_LDFLAGS_${cc.suffixSalt}:-} ${lib.concatMapStringsSep " " (l: "-L${lib.getLib l}/lib") libraries}"
   '' + extra);
 
-  image = { extra ? "", tools ? [ ], env ? { } }: {
+  # What recipes install with apt-get (Debian's package names) that an image
+  # has: an apt-get that installs nothing, and fails for anything else
+  aptGet = provides: pkgs.writeShellScript "apt-get" ''
+    case "$1" in
+      update) exit 0 ;;
+      install) shift ;;
+      *) echo "apt-get $1: not in a reNix build" >&2; exit 1 ;;
+    esac
+    for p; do
+      case "$p" in
+        -*${lib.concatMapStrings (p: " | ${p}") provides}) ;;
+        *) echo "apt-get: $p isn't in this image (reNix: vellum/toolchains/toltec.nix)" >&2; exit 1 ;;
+      esac
+    done
+  '';
+
+  # Qt's build tools where Debian's qt6-base-dev has them: the tablet's Qt
+  # version (rcc's resources), as reNix's apps use
+  qtTools = qtPkgs.buildPackages.qt6.qtbase;
+
+  image = { extra ? "", tools ? [ ], env ? { }, apt ? { } }: {
     sdks = [ ];
     tools = [ bin ] ++ tools;
     binds = {
       "/opt/x-tools/switch-aarch64.sh" = switch extra;
       "${xtools}/bin" = "${bin}/bin";
       "${xtools}/${chost}/sysroot" = sysroot;
-    };
+      "/usr/local/bin/apt-get" = aptGet (lib.attrNames apt);
+    } // lib.foldl' (a: b: a // b) { } (lib.attrValues apt);
     # Build tools: no package may refer to them
-    buildOnly = [ bin sysroot cc cc.cc cc.bintools (lib.getDev cc.libc) target.linuxHeaders ] ++ dev ++ tools;
+    buildOnly = [ bin sysroot cc cc.cc cc.bintools (lib.getDev cc.libc) target.linuxHeaders ] ++ dev ++ tools
+      ++ lib.optional (apt ? qt6-base-dev) qtTools;
     inherit env;
   };
 
   go = pkgs.buildPackages.go;
+  # Rust for the tablet's side: on an x86_64 PC, the cross rustc, with the
+  # target's standard library
+  inherit (target.buildPackages) rustc cargo;
 in
 {
   base = image { };
@@ -75,6 +100,48 @@ in
     tools = [ go ];
     # nixpkgs' Go, never another one downloaded for a go.mod
     env.GOTOOLCHAIN = "local";
+  };
+
+  # nixpkgs' stable Rust, in place of toltec's nightly (no recipe needs it)
+  rust = image {
+    extra = "export CARGO_BUILD_TARGET=aarch64-unknown-linux-gnu\n";
+    tools = [ rustc cargo ];
+    # (for rcc)
+    apt.qt6-base-dev."/usr/lib/qt6/libexec" = "${qtTools}/libexec";
+    # toltec's cargo config: the target's linker
+    env = {
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER = "${chost}-gcc";
+      CARGO_NET_OFFLINE = "true";
+      # C compiled by crates' build scripts (the cc crate), as toltec's
+      # older GCC takes it: nixpkgs' defaults to C23 (bool keywords), and
+      # makes errors of what were warnings (implicit declarations...)
+      TARGET_CFLAGS = "-std=gnu17 -fpermissive";
+    };
+  };
+
+  # A package's crates (from its Cargo.lock), fetched as a vendor folder
+  # (cargo vendor), from the folder it builds in; its build reads them
+  # through CARGO_HOME's config, as cargo vendor says
+  cargoVendor = { hash, dir ? "." }: {
+    inherit hash;
+    tools = [ cargo ];
+    fetch = ''
+      cd ${dir}
+      export CARGO_HOME=$TMPDIR/cargo-home
+      cargo vendor --locked --versioned-dirs $out/vendor > config.toml
+      # (the vendor folder by a placeholder: no reference to itself)
+      sed "s|$out/vendor|@vendor@|" config.toml > $out/config.toml
+    '';
+    use = fetched: ''
+      export CARGO_HOME=$HOME/.cargo
+      mkdir -p $CARGO_HOME/registry/src/vendored
+      sed "s|@vendor@|${fetched}/vendor|" ${fetched}/config.toml > $CARGO_HOME/config.toml
+      # The crates also where a download would put them, for recipes that
+      # take files from there (licences)
+      for crate in ${fetched}/vendor/*; do ln -s $crate $CARGO_HOME/registry/src/vendored/; done
+      # The crates' paths in the binary (panic messages): not the download's
+      export RUSTFLAGS="''${RUSTFLAGS:-} --remap-path-prefix=${fetched}/vendor=/cargo/vendor"
+    '';
   };
 
   # A package's Go modules, fetched as its vendor folder (go mod vendor),

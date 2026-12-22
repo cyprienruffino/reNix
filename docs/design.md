@@ -212,9 +212,14 @@ Nix, in `vellum/toolchains/`:
   the tablet. What recipes rely on is kept: `/opt/x-tools/switch-aarch64.sh`
   sets toltec's variables (`CROSS_COMPILE`, `CHOST`, `SYSROOT`,
   `PKG_CONFIG_LIBDIR`...), the compiler has toltec's names
-  (`aarch64-remarkable-linux-gnu-gcc`...), and Go is nixpkgs'
-  (`GOTOOLCHAIN=local`). The packages may refer to the libraries, not to
-  the compiler or headers.
+  (`aarch64-remarkable-linux-gnu-gcc`...), Go is nixpkgs'
+  (`GOTOOLCHAIN=local`), and so is Rust, stable in place of toltec's
+  nightly (no recipe needs it), with crates' C compiled as toltec's older
+  GCC takes it (`-std=gnu17 -fpermissive`). Recipes that install their
+  build tools with `apt-get` get a stand-in that installs nothing and
+  fails, but for the packages the image already has: Qt's `rcc`
+  (qt6-base-dev), the tablet's Qt version, where Debian has it. The
+  packages may refer to the libraries, not to the compiler or headers.
 - **The image's layout**: `build()` runs under bubblewrap in a fresh root,
   as in the container: `/home/root` and `/root` writable but not kept,
   `/bin/sh`, `/bin/bash`, `/usr/bin/env`, and the image's SDKs at
@@ -250,9 +255,11 @@ few dozen bytes each: the build ID and a few embedded values); tun (the
 TUN kernel module for each arm64 tablet), and the xovi extensions built
 with the SDK alone (fix-ebook-links, fix-ligature-text,
 ebook-fit-to-height, highlight-reflow); on toltec's images, keyd,
-netevent, zerotier-one and pitwall (whose Go modules are pinned as a vendor
-folder). A package whose image isn't in `vellum/toolchains/` is left out:
-toltec's Rust and Python images (not made yet), and
+netevent, zerotier-one, pitwall (whose Go modules are pinned as a vendor
+folder), and the Rust ones, whose crates are too: bandwhich,
+chessmarkable, doomarkable, qtfblight, and fourcolour, retaskable and
+saver-remarkable (with `rcc`). A package whose image isn't in
+`vellum/toolchains/` is left out: toltec's Python image (not made yet), and
 eeems/remarkable-toolchain:5.6.75, whose SDK reMarkable only published for
 x86_64 hosts. So are recipes that install tools (`apt-get`) or download
 during `build()` (the 5.6.75 ones), unless reNix has its own recipe.

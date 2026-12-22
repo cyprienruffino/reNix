@@ -26,7 +26,7 @@ let
     then "${vellum}/packages/${source.pkg}/${source.name}"
     else pkgs.fetchurl { inherit (source) url sha512; name = lib.strings.sanitizeDerivationName source.name; };
 
-  builds = import ../../vellum/toolchains { inherit lib pkgs toolchainFeatures; };
+  builds = import ../../vellum/toolchains { inherit lib pkgs qtPkgs toolchainFeatures; };
   # reNix's own recipes, in place of Vellum's of the same name
   recipes = import ../../vellum/recipes { inherit lib pkgs qtPkgs toolchainFeatures; };
 
@@ -192,6 +192,7 @@ let
           ${lib.concatMapStrings (sdk: "--ro-bind ${sdk} ${sdk.installDir} ") image.sdks}\
           ${lib.concatStrings (lib.mapAttrsToList (path: from: "--ro-bind ${from} ${path} ") image.binds or { })}\
           --symlink "$(command -v env)" /usr/bin/env --symlink "$(command -v bash)" /usr/bin/bash \
+          --dir /usr/local/bin --setenv PATH "$PATH:/usr/local/bin" \
           --setenv HOME /root --setenv LC_ALL C.UTF-8 --chdir "$NIX_BUILD_TOP" -- \
           bash ${script}
       '';
