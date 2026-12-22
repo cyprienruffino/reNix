@@ -16,6 +16,7 @@
 let
   codexSdk = pkgs.callPackage ./codex-sdk.nix { inherit toolchainFeatures; };
   zig_0_17 = pkgs.callPackage ./zig.nix { inherit toolchainFeatures; };
+  toltec = import ./toltec.nix { inherit lib pkgs; };
 
   # eeems/remarkable-toolchain's base (Eeems/images): Ubuntu with
   # build-essential, bc, curl, file, git, lzop, python3, zstd and OpenSSL's
@@ -45,9 +46,16 @@ in
     # xovi extensions (fix-ebook-links...), tun's kernel module
     "eeems/remarkable-toolchain:5.8.203-aarch64" = arm64Toolchain "5.8.203";
     "eeems/remarkable-toolchain:6.0.112-aarch64" = arm64Toolchain "6.0.112";
+
+    # toltec's, from nixpkgs (toltec.nix): C and C++ apps, Go
+    "ghcr.io/toltec-dev/base:v4.0" = toltec.base;
+    "ghcr.io/toltec-dev/golang:v4.0" = toltec.golang;
   };
 
   fetches = {
+    # Go modules, as vendor folders
+    pitwall = toltec.goVendor { hash = "sha256-1A4snaMM1yYJixp4SNGv5z6aQgXiRPE6pm+5ksD/IQc="; };
+
     # libghostty-vt's Zig packages, into Zig's package cache
     oxide = {
       hash = "sha256-FPOkuXek06a1q04ojk7gsXe4eOV9e+oWQ5RfbS/Cvtk=";

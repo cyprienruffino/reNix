@@ -133,9 +133,11 @@ Vellum's recipes: updating reNix updates them.
 - **OS versions**: a switch warns when the OS is outside a package's range.
 - **Packages that compile code** build in a Nix version of the environment
   Vellum builds them in, and reNix's CI caches them, so tablets download
-  them: [oxide](https://oxide.eeems.codes), tun, and the xovi extensions
+  them: [oxide](https://oxide.eeems.codes), tun, the xovi extensions
   fix-ebook-links, fix-ligature-text, ebook-fit-to-height and
-  highlight-reflow. Other compiled packages aren't available yet, nor are
+  highlight-reflow (with reMarkable's SDK), keyd, netevent, zerotier-one
+  and pitwall (with nixpkgs' compilers, in place of toltec's: they run on
+  Nix's libraries). Other compiled packages aren't available yet, nor are
   packages with files outside `/home/root`.
 
 ### Files that were already there

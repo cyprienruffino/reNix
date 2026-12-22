@@ -27,6 +27,17 @@ let
     else pkgs.fetchurl { inherit (source) url sha512; name = lib.strings.sanitizeDerivationName source.name; };
 
   builds = import ../../vellum/toolchains { inherit lib pkgs toolchainFeatures; };
+
+  # What a compiled package's derivations depend on first: nothing to build,
+  # only toolchainFeatures to require, so that a machine without them stops
+  # before fetching anything (the compilers are in cache.nixos.org)
+  gate = if toolchainFeatures == [ ] then null else derivation {
+    name = "renix-toolchains-gate";
+    system = pkgs.stdenv.buildPlatform.system;
+    builder = "/bin/sh";
+    args = [ "-c" "echo > $out" ];
+    requiredSystemFeatures = toolchainFeatures;
+  };
   imageOf = info: builds.images.${info.image} or null;
 
   # What every step runs first: the sources in $srcdir (or, with tree, a
@@ -99,6 +110,7 @@ let
     if f == null then null else pkgs.stdenvNoCC.mkDerivation {
       name = "${pkg}-${info.version}-r${info.release}-fetched";
       nativeBuildInputs = f.tools ++ [ pkgs.cacert ];
+      inherit gate;
       outputHashMode = "recursive";
       outputHashAlgo = "sha256";
       outputHash = f.hash;
@@ -125,6 +137,9 @@ let
       fetched = fetchFor pkg info;
       script = pkgs.writeText "${pkg}-vbuild.sh" (''
         set -eo pipefail
+        # The image has no build tools set: not the ones Nix's environment
+        # sets for the build machine (strip would be the PC's)
+        unset CC CXX CPP AR AS LD NM OBJCOPY OBJDUMP RANLIB READELF SIZE STRINGS STRIP
       '' + prelude { inherit pkg info; out = "$NIX_BUILD_TOP/pkg"; } + ''
         ${lib.optionalString (fetched != null) ((builds.fetches.${pkg}).use fetched)}
         # build(), keeping the environment it leaves: vbuild strips with it
@@ -159,9 +174,11 @@ let
       nativeBuildInputs = image.tools ++ (with pkgs; [ bubblewrap bc file git lzop python3 zstd which perl ]);
       outputs = map (outputNameOf info) ([ info.main ] ++ info.subpackages);
       requiredSystemFeatures = toolchainFeatures;
+      inherit gate;
       dontFixup = true;
-      # The tablet's files only: not the SDK, nor what was fetched for it
-      disallowedReferences = image.sdks ++ lib.optional (fetched != null) fetched;
+      # The tablet's files only: not the SDKs, the build tools, nor what was
+      # fetched for it
+      disallowedReferences = image.sdks ++ image.buildOnly or [ ] ++ lib.optional (fetched != null) fetched;
       passthru = { inherit (image) sdks; inherit fetched; };
       buildCommand = ''
         mkdir -p "$NIX_BUILD_TOP/home-root" "$NIX_BUILD_TOP/root"
@@ -171,6 +188,7 @@ let
           --symlink "$(command -v bash)" /bin/sh --symlink "$(command -v bash)" /bin/bash \
           --bind "$NIX_BUILD_TOP/home-root" /home/root --bind "$NIX_BUILD_TOP/root" /root \
           ${lib.concatMapStrings (sdk: "--ro-bind ${sdk} ${sdk.installDir} ") image.sdks}\
+          ${lib.concatStrings (lib.mapAttrsToList (path: from: "--ro-bind ${from} ${path} ") image.binds or { })}\
           --symlink "$(command -v env)" /usr/bin/env --symlink "$(command -v bash)" /usr/bin/bash \
           --setenv HOME /root --setenv LC_ALL C.UTF-8 --chdir "$NIX_BUILD_TOP" -- \
           bash ${script}
@@ -179,8 +197,10 @@ let
 
   # One package's (or subpackage's) step, into $o: its package(), its
   # systemd units, the list of what's outside /home/root, and its hooks
+  # $pkgdir is the main package's output, as in abuild: subpackages run
+  # after it, and may move files from it into theirs (foo-doc's man pages)
   packageStep = pkg: entry: ''
-        export pkgdir="$o" subpkgdir="$o"
+        export pkgdir="$out" subpkgdir="$o" subpkgname=${lib.escapeShellArg entry.name}
         mkdir -p "$o"
         ${lib.optionalString (entry.function != "") ''
           unset -f package
@@ -234,30 +254,32 @@ let
   };
 
   # A package (or subpackage) that doesn't compile: its own derivation
-  mkPackage = pkg: info: entry:
+  # A VELBUILD that doesn't compile: its package() and each subpackage's,
+  # in order, each into its own output (outputNameOf), as abuild runs them
+  packFor = pkg: info:
     pkgs.stdenvNoCC.mkDerivation {
-      pname = entry.name;
-      version = "${info.version}-r${info.release}";
+      name = "${pkg}-${info.version}-r${info.release}";
+      outputs = map (outputNameOf info) ([ info.main ] ++ info.subpackages);
       dontUnpack = true;
       dontFixup = true; # prebuilt for the tablet: no patching, no stripping
-      buildCommand = prelude { inherit pkg info; subname = entry.name; } + ''
-        o=$out
-        ( ${packageStep pkg entry} )
-      '';
-      passthru = passthruFor pkg info entry;
-      meta = metaFor info entry;
+      buildCommand = prelude { inherit pkg info; } + lib.concatMapStrings (entry: ''
+        (
+          o="''$${outputNameOf info entry}"
+          ${packageStep pkg entry}
+        )
+      '') ([ info.main ] ++ info.subpackages);
     };
 
-  # A compiled package's: one output of its build (outputNameOf)
-  mkBuilt = pkg: info: entry:
+  # A package or subpackage: its output of its VELBUILD's derivation
+  mkPackage = pkg: info: entry:
     let
-      build = buildFor pkg info;
+      build = if info.build then buildFor pkg info else packFor pkg info;
       output = build.${outputNameOf info entry};
     in
     output // {
       pname = entry.name;
       version = "${info.version}-r${info.release}";
-      passthru = build.passthru // passthruFor pkg info entry;
+      passthru = build.passthru or { } // passthruFor pkg info entry;
       meta = metaFor info entry;
     };
 
@@ -266,7 +288,6 @@ let
     (!info.build || imageOf info != null) && (lib.elem "aarch64" info.arch || lib.elem "noarch" info.arch)) checked.packages;
 in
 lib.concatMapAttrs (pkg: info:
-  let make = if info.build then mkBuilt else mkPackage; in
-  { ${info.main.name} = make pkg info info.main; }
-  // lib.listToAttrs (map (sub: lib.nameValuePair sub.name (make pkg info sub)) info.subpackages)
+  { ${info.main.name} = mkPackage pkg info info.main; }
+  // lib.listToAttrs (map (sub: lib.nameValuePair sub.name (mkPackage pkg info sub)) info.subpackages)
 ) supported

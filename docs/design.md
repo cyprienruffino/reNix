@@ -161,9 +161,11 @@ upstream's files and copies them under `/home/root`.
   `vellum/index.json` (versions, dependencies, hooks, sources with their
   SHA-512), so evaluation never parses shell. It's regenerated whenever
   the `vellum` input is updated; `lib/vellum` checks the two match.
-- `lib/vellum` makes each package and subpackage a derivation that fetches
-  its sources by their checksums and runs the VELBUILD's own `unpack()`
-  and `package()`, its output mirroring `/home/root`.
+- `lib/vellum` makes each VELBUILD a derivation that fetches its sources by
+  their checksums and runs its own `unpack()`, then `package()` and each
+  subpackage's in order, each into an output of its own mirroring
+  `/home/root`: as in abuild, `$pkgdir` stays the main package's, so a
+  subpackage can take files from it (`foo-doc`'s man pages).
   It gives them abuild's environment: `$startdir` (the recipe's folder),
   `$srcdir`, `$SRCDEST`, `$builddir` (where it runs), abuild's messages
   (`msg`, `die`...), subpackage functions named as abuild names them
@@ -200,13 +202,26 @@ Nix, in `vellum/toolchains/`:
   the images have it (bubblewrap shows the output there while it
   installs): its scripts and the paths compiled into the packages (Qt's
   header names, in its asserts) are the image's, not a store path.
+- **toltec's images** (`vellum/toolchains/toltec.nix`) are made from
+  nixpkgs instead: toltec builds its own GCC and its base image's libraries
+  for an old glibc, so that binaries also run on the reMarkable 1 and 2;
+  here nixpkgs' aarch64 compiler builds them against nixpkgs' libraries,
+  and they run on Nix's glibc from the store, like any nixpkgs program on
+  the tablet. What recipes rely on is kept: `/opt/x-tools/switch-aarch64.sh`
+  sets toltec's variables (`CROSS_COMPILE`, `CHOST`, `SYSROOT`,
+  `PKG_CONFIG_LIBDIR`...), the compiler has toltec's names
+  (`aarch64-remarkable-linux-gnu-gcc`...), and Go is nixpkgs'
+  (`GOTOOLCHAIN=local`). The packages may refer to the libraries, not to
+  the compiler or headers.
 - **The image's layout**: `build()` runs under bubblewrap in a fresh root,
   as in the container: `/home/root` and `/root` writable but not kept,
   `/bin/sh`, `/bin/bash`, `/usr/bin/env`, and the image's SDKs at
   `/opt/codex/<device>/<version>`: one in oxide's image, the three arm64
   tablets' side by side in eeems/remarkable-toolchain's `-aarch64` ones
   (`build()` sources the one it wants). Stripping uses the environment
-  `build()` leaves, as vbuild does.
+  `build()` leaves, as vbuild does; the build tools Nix's environment sets
+  for the build machine (`CC`, `STRIP`...) are unset first, as the image
+  has none.
   Some builds write to `/home/root` (oxide installs Zig's build output
   there before installing it in its tree). It needs unprivileged user
   namespaces, which Ubuntu restricts by default
@@ -222,19 +237,23 @@ Nix, in `vellum/toolchains/`:
 - **Built by CI**, on arm64 runners (ci/package.nix lists them), and cached:
   the SDK's 3.5 GB never reach the cache or the tablets. Building them, the
   SDKs and the downloads requires the `renix-toolchains` system feature,
-  which only CI declares (`extra-system-features`): a tablet that misses
-  the cache stops at once instead of downloading SDKs to build them.
+  which only CI declares (`extra-system-features`), and each build first
+  depends on a gate derivation that requires it and has nothing to fetch:
+  a tablet that misses the cache stops at once instead of downloading SDKs
+  or compilers to build them.
 
 So far: oxide (3.4, 16 packages), whose programs match Vellum's published
 build (same files, same libraries and RUNPATH, same sizes, differing in a
 few dozen bytes each: the build ID and a few embedded values); tun (the
 TUN kernel module for each arm64 tablet), and the xovi extensions built
 with the SDK alone (fix-ebook-links, fix-ligature-text,
-ebook-fit-to-height, highlight-reflow). A package whose image isn't in
-`vellum/toolchains/` is left out: toltec's images (keyd, netsurf, the Rust
-and Go apps...), and eeems/remarkable-toolchain:5.6.75, whose SDK reMarkable
-only published for x86_64 hosts (and whose packages install tools or
-download during `build()`).
+ebook-fit-to-height, highlight-reflow); on toltec's images, keyd,
+netevent, zerotier-one and pitwall (whose Go modules are pinned as a vendor
+folder). A package whose image isn't in `vellum/toolchains/` is left out:
+toltec's Rust and Python images (not made yet), and
+eeems/remarkable-toolchain:5.6.75, whose SDK reMarkable only published for
+x86_64 hosts. So are recipes that install tools (`apt-get`) or download
+during `build()` (netsurf, trmnl-remarkable, the 5.6.75 ones).
 
 ### No builds during evaluation
 
