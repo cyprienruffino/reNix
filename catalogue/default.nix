@@ -17,6 +17,4 @@
   rm-pdfium.recipe = ./rm-pdfium/package.nix;
   literm.recipe = ./literm/package.nix;
   bluetooth-settings.recipe = ./bluetooth-settings/package.nix;
-  ghostbuster.recipe = ./ghostbuster/package.nix;
-  quicksettings-clock-serif.recipe = ./quicksettings-clock-serif/package.nix;
 }

@@ -35,7 +35,24 @@
     "root": {
       "inputs": {
         "nixpkgs": "nixpkgs",
-        "nixpkgs-qt": "nixpkgs-qt"
+        "nixpkgs-qt": "nixpkgs-qt",
+        "vellum": "vellum"
+      }
+    },
+    "vellum": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797840662,
+        "narHash": "sha256-CE2/XofFu4/xKsobyev3ZxllZtiBpxd26Xe4kAsgdgY=",
+        "owner": "vellum-dev",
+        "repo": "vellum",
+        "rev": "e84555b26a4721d2e3b3d9e3ffc44c31cdbc463a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "vellum-dev",
+        "repo": "vellum",
+        "type": "github"
       }
     }
   },

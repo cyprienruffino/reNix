@@ -5,7 +5,7 @@
 #   remarkable.xovi.extensions.appload = { };         # from the catalogue
 #   remarkable.xovi.extensions.xochitl-helpers.src = inputs.xochitl-helpers;  # its source
 #   remarkable.xovi.extensions.other.package = <a package>;    # $out/other.so
-#   remarkable.xovi.patches = [ "ghostbuster" ];      # QML patches
+#   remarkable.xovi.patches = [ "bluetooth-settings" ]; # QML patches
 #   remarkable.xovi.tripletap.enable = true;          # power button x3 starts xovi
 #   remarkable.xovi.scripts.pre-start.foo = "${pkg}/bin/foo";  # start/stock hooks
 #
@@ -117,7 +117,7 @@ in
     patches = lib.mkOption {
       type = lib.types.listOf (lib.types.enum (lib.attrNames catalogue));
       default = [ ];
-      example = [ "ghostbuster" ];
+      example = [ "bluetooth-settings" ];
       description = ''
         QML patches from the catalogue, for qt-resource-rebuilder, in
         ~/xovi/exthome/qt-resource-rebuilder. Each was written for one OS

@@ -94,7 +94,7 @@ remarkable.xovi = {
     qt-resource-rebuilder = { };
     xochitl-helpers.src = inputs.xochitl-helpers;   # from its source
   };
-  patches = [ "ghostbuster" ];      # QML patches, from the catalogue
+  patches = [ "bluetooth-settings" ];   # QML patches, from the catalogue
   tripletap.enable = true;          # press the power button 3 times to start xovi
   tripletap.settings.TRIGGER_ACTION = "toggle";
   scripts.pre-start.my-hook = "${myHook}/bin/my-hook";   # run by ~/xovi/start
@@ -119,11 +119,28 @@ Built from their upstream sources at pinned releases, and cached:
 | [asivery's extensions](https://github.com/asivery/rm-xovi-extensions) | qt-resource-rebuilder, framebuffer-spy, xovi-message-broker, qt-command-executor |
 | [literm](https://github.com/asivery/rm-literm) | a terminal inside xochitl |
 | rmitchellscott's extensions | [rm-shot](https://github.com/rmitchellscott/rm-shot), [rm-stylus](https://github.com/rmitchellscott/rm-stylus), [rm-pdfium](https://github.com/rmitchellscott/rm-pdfium) |
-| QML patches | [bluetooth-settings](https://github.com/rmitchellscott/xovi-bluetoothsettings) (its release files), [ghostbuster and quicksettings-clock-serif](https://github.com/rmitchellscott/xovi-qmd-extensions) |
+| QML patches | [bluetooth-settings](https://github.com/rmitchellscott/xovi-bluetoothsettings) (its release files) |
 | [tripletap](https://github.com/rmitchellscott/xovi-tripletap) | starts xovi from the power button |
 
 A switch checks that what an extension needs is there too: rm-shot needs
 framebuffer-spy, QML patches need qt-resource-rebuilder.
+
+### Vellum packages
+
+Anything else packaged for [Vellum](https://vellum.delivery), reMarkable's
+package manager, installs by name, built from its own recipe (its
+VELBUILD), as Vellum's maintainers keep it up to date:
+
+```nix
+remarkable.vellum.packages = [ "ghostbuster" "quicksettings-clock-serif" ];
+```
+
+Their dependencies come along, except what reNix itself provides (xovi,
+qt-resource-rebuilder...): a switch says what to enable for them. Their
+hooks run as Vellum runs them. After a switch that changes xovi's files,
+run `~/xovi/start`. Not supported yet: packages that compile code, and
+packages with files outside `/home/root`. reNix pins Vellum's recipes:
+updating reNix updates them.
 
 ### Files that were already there
 

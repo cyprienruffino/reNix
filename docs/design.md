@@ -87,14 +87,17 @@ reNix/
 ├─ flake.nix          wires the outputs from the folders below
 ├─ installer/         install.sh, uninstall.sh
 ├─ lib/               mkAppLoadApp, mkXoviExtension, mkXochitlLibrary,
-│                     the cross toolchain (cross.nix), importDir
+│                     the cross toolchain (cross.nix), importDir,
+│                     the VELBUILD importer (vellum/)
 ├─ modules/
 │  ├─ base/           nix.conf, generations, files placed by other means
 │  ├─ nix-mount/      checks /nix, warns after an OS update
 │  ├─ packages/       remarkable.packages: what reNix builds
 │  ├─ appload/        remarkable.appload.apps.<app>
-│  └─ xovi/           remarkable.xovi: xovi, extensions, patches, scripts, tripletap
+│  ├─ xovi/           remarkable.xovi: xovi, extensions, patches, scripts, tripletap
+│  └─ vellum/         remarkable.vellum.packages: Vellum's packages
 ├─ catalogue/         third-party software, built from its upstream sources
+├─ vellum/            index.json, Vellum's recipes as data (import.sh)
 ├─ deploy/            renix-deploy
 ├─ ci/                what CI builds for an app repo
 ├─ templates/tablet/  the user-config skeleton
@@ -149,6 +152,30 @@ bluetooth-settings, which uses its release's files.
 Each package declares what it needs (`passthru.renix.needs`: rm-shot needs
 framebuffer-spy), and a QML patch the OS version it was written for; a
 switch checks both.
+
+The catalogue is kept to what reNix itself is built on. Anything else that
+Vellum packages comes from Vellum's own recipes (next section): reNix
+doesn't take over maintaining packages that have maintainers.
+
+### Vellum packages
+
+A VELBUILD is an APKBUILD (Alpine's recipe format) plus hook functions
+(`postinstall`, `postosupgrade`...); its `package()` mostly downloads
+upstream's files and copies them under `/home/root`.
+
+- `vellum/import.sh` reads every VELBUILD of a Vellum checkout into
+  `vellum/index.json` (versions, dependencies, hooks, sources with their
+  SHA-512), so evaluation never parses shell. It's regenerated whenever
+  the `vellum` input is updated; `lib/vellum` checks the two match.
+- `lib/vellum` makes each package and subpackage a derivation that fetches
+  its sources by their checksums and runs the VELBUILD's own `unpack()`
+  and `package()`, its output mirroring `/home/root`.
+- `modules/vellum` links the selected packages' files into `/home/root` and
+  runs their hooks as Vellum does (install, upgrade, removal, from the
+  previous generation's paths). Dependencies come along, except what reNix
+  provides itself, which a switch asks to be enabled instead.
+- Not supported yet: packages whose `build()` compiles code (in Vellum's
+  container images), and files outside `/home/root`.
 
 ### No builds during evaluation
 

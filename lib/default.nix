@@ -110,4 +110,12 @@ in
   # byte-identical to its native build (lib/cross.nix); crossQt, the same
   # for nixpkgs-qt
   inherit cross crossQt;
+
+  # vellumPackagesFor pkgs: Vellum's packages and subpackages, by name,
+  # built from their VELBUILDs (lib/vellum)
+  vellumPackagesFor = pkgs: import ./vellum {
+    inherit lib pkgs;
+    inherit (inputs) vellum;
+    index = lib.importJSON ../vellum/index.json;
+  };
 }
