@@ -115,6 +115,7 @@ in
   # built from their VELBUILDs (lib/vellum)
   vellumPackagesFor = pkgs: import ./vellum {
     inherit lib pkgs;
+    qtPkgs = inputs.nixpkgs-qt.legacyPackages.${pkgs.stdenv.hostPlatform.system};
     inherit (inputs) vellum;
     index = lib.importJSON ../vellum/index.json;
   };

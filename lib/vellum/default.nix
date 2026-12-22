@@ -13,7 +13,7 @@
 # downloads) requires of the machine. Only reNix's CI declares
 # renix-toolchains, so a tablet that misses the cache stops at once rather
 # than downloading SDKs to build it; a local test may pass [ ].
-{ lib, pkgs, vellum, index, toolchainFeatures ? [ "renix-toolchains" ] }:
+{ lib, pkgs, vellum, index, qtPkgs, toolchainFeatures ? [ "renix-toolchains" ] }:
 
 let
   # Vellum's sources and the index must come from the same commit
@@ -27,6 +27,8 @@ let
     else pkgs.fetchurl { inherit (source) url sha512; name = lib.strings.sanitizeDerivationName source.name; };
 
   builds = import ../../vellum/toolchains { inherit lib pkgs toolchainFeatures; };
+  # reNix's own recipes, in place of Vellum's of the same name
+  recipes = import ../../vellum/recipes { inherit lib pkgs qtPkgs toolchainFeatures; };
 
   # What a compiled package's derivations depend on first: nothing to build,
   # only toolchainFeatures to require, so that a machine without them stops
@@ -243,6 +245,8 @@ let
   passthruFor = pkg: info: entry: {
     vellum = {
       inherit pkg; inherit (entry) depends hooks;
+      # Built by reNix's CI (ci/package.nix)
+      compiled = info.build;
       units = map baseNameOf (entry.units or [ ]);
     };
   };
@@ -285,10 +289,11 @@ let
 
   # Every package and subpackage, by name
   supported = lib.filterAttrs (pkg: info:
-    (!info.build || (imageOf info != null && !(builds.leftOut ? ${pkg})))
+    !(recipes ? ${pkg})
+    && (!info.build || (imageOf info != null && !(builds.leftOut ? ${pkg})))
     && (lib.elem "aarch64" info.arch || lib.elem "noarch" info.arch)) checked.packages;
 in
 lib.concatMapAttrs (pkg: info:
   { ${info.main.name} = mkPackage pkg info info.main; }
   // lib.listToAttrs (map (sub: lib.nameValuePair sub.name (mkPackage pkg info sub)) info.subpackages)
-) supported
+) supported // recipes

@@ -55,8 +55,7 @@ in
   # Recipes whose image is here, but whose build() can't run without the
   # network: left out, with the reason
   leftOut = {
-    netsurf = "installs its build tools with apt-get and downloads its dependencies during build()";
-    trmnl-remarkable = "installs Qt with apt-get during build()";
+    # (netsurf and trmnl-remarkable have reNix's own recipes: vellum/recipes)
   };
 
   fetches = {

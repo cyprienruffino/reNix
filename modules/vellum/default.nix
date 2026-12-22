@@ -125,6 +125,11 @@ in
         message = "remarkable.vellum.packages: ${name} can't be installed with ${other}";
       }) (conflictsOf name)) selected;
 
+    # The few packages reNix builds from its own recipes (vellum/recipes),
+    # in place of Vellum's
+    warnings = map (name: "remarkable.vellum.packages: ${name} is built from reNix's own recipe (vellum/recipes/${name}), not Vellum's: report problems with it to reNix")
+      (lib.filter (name: (packages.${name}.passthru.vellum.recipe or "") == "reNix") selected);
+
     home.file = lib.mkIf (cfg.packages != [ ]) ({
       "." = { source = tree; recursive = true; };
     } // lib.mapAttrs' (unit: source: lib.nameValuePair ".local/share/renix/boot-units/${unit}" { inherit source; }) units);
