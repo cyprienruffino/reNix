@@ -5,8 +5,10 @@
 # to its output, which mirrors the tablet's / (home/root/...). Its hooks are
 # kept as scripts in share/renix/vellum/hooks/, run by modules/vellum.
 #
-# Packages that compile in build() (in their own container images) aren't
-# supported yet: they're left out.
+# Packages that compile in build() (in their own container images) build in
+# Nix's version of that image (vellum/builds.nix): one derivation runs the
+# build, which each package or subpackage then takes its files from. Those
+# whose image isn't there are left out.
 { lib, pkgs, vellum, index }:
 
 let
@@ -20,21 +22,25 @@ let
     then "${vellum}/packages/${source.pkg}/${source.name}"
     else pkgs.fetchurl { inherit (source) url sha512; name = lib.strings.sanitizeDerivationName source.name; };
 
-  mkPackage = pkg: info: entry:
+  builds = import ../../vellum/builds.nix {
+    inherit lib pkgs;
+    codexSdk = pkgs.callPackage ./codex-sdk.nix { };
+  };
+  imageOf = info: builds.images.${info.image} or null;
+
+  # What every step runs first: the sources in $srcdir (or, with tree, a
+  # build's), abuild's defaults, then the VELBUILD, sourced
+  prelude = { pkg, info, subname ? pkg, out ? "$out", tree ? null }:
     let
       sources = map (s: { inherit (s) name; path = fetchSource (s // { inherit pkg; }); }) info.sources;
-    in
-    pkgs.stdenvNoCC.mkDerivation {
-      pname = entry.name;
-      version = "${info.version}-r${info.release}";
-      dontUnpack = true;
-      dontFixup = true; # prebuilt for the tablet: no patching, no stripping
-
-      buildCommand = ''
-        export CARCH=aarch64 pkgname=${lib.escapeShellArg pkg} subpkgname=${lib.escapeShellArg entry.name}
-        export srcdir="$PWD/src" pkgdir="$out" subpkgdir="$out" startdir="$PWD"
-        mkdir -p "$srcdir" "$out"
-        ${lib.concatMapStrings (s: ''
+    in ''
+        export CARCH=aarch64 pkgname=${lib.escapeShellArg pkg} subpkgname=${lib.escapeShellArg subname}
+        export srcdir="$NIX_BUILD_TOP/src" pkgdir="${out}" subpkgdir="${out}" startdir="$NIX_BUILD_TOP"
+        mkdir -p "$srcdir"
+        ${if tree != null then ''
+          cp -a ${tree}/. "$srcdir"/
+          chmod -R u+w "$srcdir"
+        '' else lib.concatMapStrings (s: ''
           cp -r ${s.path} "$srcdir"/${lib.escapeShellArg s.name}
           chmod -R u+w "$srcdir"/${lib.escapeShellArg s.name}
         '') sources}
@@ -64,10 +70,98 @@ let
 
         set +u
         . ${vellum}/packages/${pkg}/VELBUILD
-        if declare -F unpack >/dev/null; then unpack; else default_unpack; fi
-        # As abuild does, package() runs in $builddir when it exists
+        ${lib.optionalString (tree == null) ''
+          if declare -F unpack >/dev/null; then unpack; else default_unpack; fi
+        ''}
+        # As abuild does, each step runs in $builddir when it exists
         builddir=''${builddir:-$srcdir/$pkgname-$pkgver}
         if [ -d "$builddir" ]; then cd "$builddir"; fi
+      '';
+
+  # What a package's build would download, fetched by its pinned hash
+  fetchFor = pkg: info: let f = builds.fetches.${pkg} or null; in
+    if f == null then null else pkgs.stdenvNoCC.mkDerivation {
+      name = "${pkg}-${info.version}-r${info.release}-fetched";
+      nativeBuildInputs = f.tools ++ [ pkgs.cacert ];
+      outputHashMode = "recursive";
+      outputHashAlgo = "sha256";
+      outputHash = f.hash;
+      SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+      buildCommand = prelude { inherit pkg info; } + f.fetch;
+    };
+
+  # A compiled package's output for each of its packages: "out" for the
+  # main one, the subpackage's name otherwise (as a shell variable's)
+  outputNameOf = info: entry:
+    if entry.function == "" then "out"
+    else lib.replaceStrings [ "-" "." "+" ] [ "_" "_" "_" ] entry.name;
+
+  # A compiled package's build(), in its image's environment, stripped as
+  # vbuild does (unless options has !strip), then each package's step into
+  # its own output: the build's tree isn't kept.
+  # It runs in a root laid out like the image's (bubblewrap): /home/root and
+  # /root writable (not kept), /usr/bin/env, and the SDK also in /opt/codex,
+  # where the image has it.
+  buildFor = pkg: info:
+    let
+      image = imageOf info;
+      fetched = fetchFor pkg info;
+      script = pkgs.writeText "${pkg}-vbuild.sh" (''
+        set -eo pipefail
+      '' + prelude { inherit pkg info; out = "$NIX_BUILD_TOP/pkg"; } + ''
+        ${lib.optionalString (fetched != null) ((builds.fetches.${pkg}).use fetched)}
+        ( build )
+        ${lib.optionalString (!lib.elem "!strip" info.options) ''
+          # vbuild's stripping: every ELF file the SDK's strip knows
+          (
+            set +u
+            . "$ENVIRONMENT_SETUP"
+            STRIP=''${STRIP:-''${CROSS_COMPILE}strip}
+            OBJDUMP=''${OBJDUMP:-''${CROSS_COMPILE}objdump}
+            formats=" $("$STRIP" --info | sed -n 's/^\([a-z0-9][a-z0-9._-]*\)$/\1/p' | grep '^elf' | tr '\n' ' ') "
+            find "$srcdir" -type f | while IFS= read -r f; do
+              fmt=$("$OBJDUMP" -f "$f" 2>/dev/null | sed -n 's/.*file format \([a-z0-9][a-z0-9._-]*\).*/\1/p' | head -n 1 || true)
+              if [ -n "$fmt" ] && [[ "$formats" == *" $fmt "* ]]; then
+                "$STRIP" --strip-unneeded "$f" || echo "strip failed: $f"
+              fi
+            done
+          )
+        ''}
+        ${lib.concatMapStrings (entry: ''
+          (
+            o="''$${outputNameOf info entry}"
+            ${packageStep pkg entry}
+          )
+        '') ([ info.main ] ++ info.subpackages)}
+      '');
+    in
+    pkgs.stdenv.mkDerivation ({
+      name = "${pkg}-${info.version}-r${info.release}-build";
+      nativeBuildInputs = image.tools ++ (with pkgs; [ bubblewrap bc file git lzop python3 zstd which perl ]);
+      ENVIRONMENT_SETUP = image.sdk.setup;
+      outputs = map (outputNameOf info) ([ info.main ] ++ info.subpackages);
+      dontFixup = true;
+      # The tablet's files only: not the SDK, nor what was fetched for it
+      disallowedReferences = [ image.sdk ] ++ lib.optional (fetched != null) fetched;
+      passthru = { inherit (image) sdk; inherit fetched; };
+      buildCommand = ''
+        mkdir -p "$NIX_BUILD_TOP/home-root" "$NIX_BUILD_TOP/root"
+        bwrap --die-with-parent --tmpfs / \
+          --bind /nix /nix --bind "$NIX_BUILD_TOP" "$NIX_BUILD_TOP" \
+          --dev /dev --proc /proc --tmpfs /tmp --ro-bind /etc /etc --ro-bind /bin /bin \
+          --bind "$NIX_BUILD_TOP/home-root" /home/root --bind "$NIX_BUILD_TOP/root" /root \
+          --ro-bind ${image.sdk} ${image.sdk.installDir} \
+          --symlink "$(command -v env)" /usr/bin/env --symlink "$(command -v bash)" /usr/bin/bash \
+          --setenv HOME /root --setenv LC_ALL C.UTF-8 --chdir "$NIX_BUILD_TOP" -- \
+          bash ${script}
+      '';
+    } // lib.mapAttrs (_: toString) (image.env or { }));
+
+  # One package's (or subpackage's) step, into $o: its package(), its
+  # systemd units, the list of what's outside /home/root, and its hooks
+  packageStep = pkg: entry: ''
+        export pkgdir="$o" subpkgdir="$o"
+        mkdir -p "$o"
         ${lib.optionalString (entry.function != "") ''
           unset -f package
           ${entry.function}
@@ -75,7 +169,7 @@ let
         package
 
         # The hooks, each re-sourcing the VELBUILD on the tablet, as Vellum does
-        meta="$out/share/renix/vellum"
+        meta="$o/share/renix/vellum"
         mkdir -p "$meta/hooks"
 
         # Its systemd units (systemdunits, from $srcdir): Vellum's hooks copy
@@ -86,10 +180,10 @@ let
 
         # What lies outside /home/root (system files: units in /etc...), and
         # the empty folders, which linking files alone wouldn't create
-        (cd "$out" && find . -mindepth 1 -maxdepth 1 ! -name home ! -name share) > "$meta/outside"
-        (cd "$out" && find home -mindepth 1 -maxdepth 1 ! -name root) >> "$meta/outside"
-        if [ -d "$out/home/root" ]; then
-          (cd "$out/home/root" && find . -mindepth 1 -type d -empty) > "$meta/dirs"
+        (cd "$o" && find . -mindepth 1 -maxdepth 1 ! -name home ! -name share) > "$meta/outside"
+        (cd "$o" && find home -mindepth 1 -maxdepth 1 ! -name root) >> "$meta/outside"
+        if [ -d "$o/home/root" ]; then
+          (cd "$o/home/root" && find . -mindepth 1 -type d -empty) > "$meta/dirs"
         else
           : > "$meta/dirs"
         fi
@@ -104,25 +198,55 @@ let
         HOOK
           chmod +x "$meta/hooks/${hook}"
         '') entry.hooks}
-      '';
+  '';
 
-      passthru.vellum = {
-        inherit pkg; inherit (entry) depends hooks;
-        units = map baseNameOf (entry.units or [ ]);
-      };
-      meta = {
-        description = entry.description;
-        homepage = info.url;
-        license = info.license;
-        platforms = [ "aarch64-linux" ];
-      };
+  passthruFor = pkg: info: entry: {
+    vellum = {
+      inherit pkg; inherit (entry) depends hooks;
+      units = map baseNameOf (entry.units or [ ]);
+    };
+  };
+  metaFor = info: entry: {
+    description = entry.description;
+    homepage = info.url;
+    license = info.license;
+    platforms = [ "aarch64-linux" ];
+  };
+
+  # A package (or subpackage) that doesn't compile: its own derivation
+  mkPackage = pkg: info: entry:
+    pkgs.stdenvNoCC.mkDerivation {
+      pname = entry.name;
+      version = "${info.version}-r${info.release}";
+      dontUnpack = true;
+      dontFixup = true; # prebuilt for the tablet: no patching, no stripping
+      buildCommand = prelude { inherit pkg info; subname = entry.name; } + ''
+        o=$out
+        ( ${packageStep pkg entry} )
+      '';
+      passthru = passthruFor pkg info entry;
+      meta = metaFor info entry;
+    };
+
+  # A compiled package's: one output of its build (outputNameOf)
+  mkBuilt = pkg: info: entry:
+    let
+      build = buildFor pkg info;
+      output = build.${outputNameOf info entry};
+    in
+    output // {
+      pname = entry.name;
+      version = "${info.version}-r${info.release}";
+      passthru = build.passthru // passthruFor pkg info entry;
+      meta = metaFor info entry;
     };
 
   # Every package and subpackage, by name
   supported = lib.filterAttrs (_: info:
-    !info.build && (lib.elem "aarch64" info.arch || lib.elem "noarch" info.arch)) checked.packages;
+    (!info.build || imageOf info != null) && (lib.elem "aarch64" info.arch || lib.elem "noarch" info.arch)) checked.packages;
 in
 lib.concatMapAttrs (pkg: info:
-  { ${info.main.name} = mkPackage pkg info info.main; }
-  // lib.listToAttrs (map (sub: lib.nameValuePair sub.name (mkPackage pkg info sub)) info.subpackages)
+  let make = if info.build then mkBuilt else mkPackage; in
+  { ${info.main.name} = make pkg info info.main; }
+  // lib.listToAttrs (map (sub: lib.nameValuePair sub.name (make pkg info sub)) info.subpackages)
 ) supported

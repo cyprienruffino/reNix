@@ -179,8 +179,40 @@ upstream's files and copies them under `/home/root`.
   there, and warns when a unit is missing or stale, or left behind by a
   removed package. It also warns when the OS is outside a package's
   range (`remarkable-os>=3.29`...).
-- Not supported yet: packages whose `build()` compiles code (in Vellum's
-  container images), and other files outside `/home/root`.
+- Not supported yet: other files outside `/home/root`.
+
+#### Packages that compile
+
+Vellum's `build()` runs in a container image (vbuild): reMarkable's SDK
+(eeems/remarkable-toolchain), toltec's images (Rust, Go, Python), or a
+package's own (oxide's). reNix rebuilds those images' environments with
+Nix, in `vellum/builds.nix`:
+
+- **The SDK** (`lib/vellum/codex-sdk.nix`) is reMarkable's public
+  installer, fetched by its checksum and run in a derivation (its
+  post-relocation scripts get their interpreters' paths first). It's the
+  same SDK as the images', for the build machine's system (x86_64 or
+  aarch64), and lives at its store path.
+- **The image's layout**: `build()` runs under bubblewrap in a fresh root,
+  as in the container: `/home/root` and `/root` writable but not kept,
+  `/usr/bin/env`, and the SDK also at `/opt/codex/<device>/<version>`.
+  Some builds write to `/home/root` (oxide installs Zig's build output
+  there before installing it in its tree).
+- **What builds download** (Zig packages, crates, Go modules...) is fetched
+  beforehand in a fixed-output derivation, pinned by its hash in
+  `vellum/builds.nix`, then put where the build looks for it; the build
+  itself has no network.
+- **One derivation per VELBUILD**: it runs `build()`, strips as vbuild
+  does, then each package's and subpackage's `package()` into an output of
+  its own. The 5 GB build tree isn't kept, and the outputs may not refer
+  to the SDK or the downloads.
+- **Built by CI**, on arm64 runners (ci/package.nix lists them), and cached:
+  the SDK's 3.5 GB never reach the cache or the tablets.
+
+oxide (3.4, 16 packages) is the first. Its programs match Vellum's
+published build: same files, same libraries and RUNPATH, same sizes,
+differing in a few dozen bytes each (the build ID and a few embedded
+values). A package whose image isn't in `vellum/builds.nix` is left out.
 
 ### No builds during evaluation
 

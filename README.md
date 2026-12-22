@@ -145,9 +145,15 @@ Their hooks run as Vellum runs them. After a switch that changes xovi's
 files, run `~/xovi/start`. A package's boot units (tripletap's...) are put
 on the root filesystem by the installer, not by a switch: re-run it when
 a switch says one is missing. A switch also warns when the OS is outside a
-package's range. Not supported yet: packages that compile code, and other
-files outside `/home/root`. reNix pins Vellum's recipes: updating reNix
-updates them.
+package's range. reNix pins Vellum's recipes: updating reNix updates them.
+
+Packages that compile code build in a Nix version of the container image
+Vellum builds them in (reMarkable's SDK and the same tools), with what
+their build downloads pinned in advance. reNix's CI builds them and
+caches the result, so tablets download them. So far that's
+[oxide](https://oxide.eeems.codes); other compiled packages aren't
+available yet. Packages with other files outside `/home/root` aren't
+supported.
 
 ### Files that were already there
 

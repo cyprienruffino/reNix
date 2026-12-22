@@ -1,6 +1,7 @@
-# Builds reNix's catalogue (catalogue/: xovi, AppLoad, xovi extensions...)
-# as a tablet would, and caches it in reNix's binary cache
-# (renix.cachix.org), so tablets download it: on every push.
+# Builds reNix's catalogue (catalogue/: xovi, AppLoad, qt-resource-rebuilder)
+# and the Vellum packages that compile (vellum/builds.nix: oxide) as a tablet
+# would, and caches them in reNix's binary cache (renix.cachix.org), so
+# tablets download them: on every push.
 name: reNix cache
 
 on:

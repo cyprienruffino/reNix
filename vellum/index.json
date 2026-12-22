@@ -10,6 +10,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "addCompletedButton.qmd",
@@ -46,6 +51,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "addTagsToContextMenu.qmd",
@@ -82,6 +92,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "1a545809c859d2159bcd6fc917d76eac83735c42.zip",
@@ -119,6 +131,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "alpine-chroot-install",
@@ -152,6 +166,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "appload-aarch64.tar.gz",
@@ -225,6 +241,10 @@
         "armv7"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/rust:v4.0",
+      "options": [
+        "strip"
+      ],
       "sources": [
         {
           "name": "v0.23.1.zip",
@@ -253,6 +273,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "bat-v0.26.1-aarch64-unknown-linux-gnu.tar.gz",
@@ -289,6 +311,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "batteryPercentage.qmd",
@@ -325,6 +352,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "betterToc.qmd",
@@ -362,6 +391,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "betterTocCollapse.qmd",
@@ -401,6 +435,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "bluetoothSettings.qmd",
@@ -446,6 +485,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "btop-aarch64-unknown-linux-musl.tbz",
@@ -480,6 +521,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "buttonPressForPenChange.qmd",
@@ -518,6 +564,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "changeGreenColor.qmd",
@@ -554,6 +605,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "changeVerticalJump.qmd",
@@ -591,6 +647,10 @@
         "armv7"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/rust:v4.0",
+      "options": [
+        "strip"
+      ],
       "sources": [
         {
           "name": "chessmarkable-0.8.1-1.tar.gz",
@@ -629,6 +689,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "collapseToolbarOnOpen.qmd",
@@ -665,6 +730,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "convertToText_remover.qmd",
@@ -701,6 +771,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "createDocumentFromPages.qmd",
@@ -740,6 +815,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "createPagesPaperProSize.qmd",
@@ -777,6 +857,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "createPagesRM2Size.qmd",
@@ -815,6 +900,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "curl-aarch64",
@@ -852,6 +939,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "8e14f6f0b75102053acf6b61b60827b61812edf0.zip",
@@ -889,6 +978,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "debootstrap-1.0.133.tar.gz",
@@ -921,6 +1012,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "defaultTemplate.qmd",
@@ -958,6 +1054,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "delayStrokeScreenRefresh.qmd",
@@ -994,6 +1095,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "!check",
+        "!fhs"
+      ],
       "sources": [
         {
           "name": "dictionaryWikiTranslator.qmd",
@@ -1033,6 +1139,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "disableInfiniteScroll.qmd",
@@ -1072,6 +1183,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "disableSelectionAutoScroll.qmd",
@@ -1108,6 +1224,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "dockButtons.qmd",
@@ -1146,6 +1267,10 @@
         "armv7"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/rust:v4.0",
+      "options": [
+        "strip"
+      ],
       "sources": [
         {
           "name": "0.4.2.zip",
@@ -1185,6 +1310,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "duplicateAnnotatedPages.qmd",
@@ -1225,6 +1355,8 @@
         "aarch64"
       ],
       "build": true,
+      "image": "eeems/remarkable-toolchain:5.8.203-aarch64",
+      "options": [],
       "sources": [
         {
           "name": "rm-ebook-fit-to-height-0.1.1.tar.gz",
@@ -1265,6 +1397,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "ebook-font-size-picker.qmd",
@@ -1301,6 +1435,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "enableAllColors.qmd",
@@ -1339,6 +1478,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "enableSecondaryPenOnMove.qmd",
@@ -1379,6 +1523,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "enableShortcuts.qmd",
@@ -1416,6 +1565,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "enableShortcutsWithScrollOrChangePage.qmd",
@@ -1453,6 +1607,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "enableTypingOnDocuments.qmd",
@@ -1490,6 +1649,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "install-entware.sh",
@@ -1593,6 +1754,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "entware-rc@.service",
@@ -1638,6 +1801,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "extendListTitleWidth.qmd",
@@ -1674,6 +1842,8 @@
         "aarch64"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "libepaper.so",
@@ -1710,6 +1880,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "fasterPageLabels.qmd",
@@ -1746,6 +1921,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "fasterScrollBar.qmd",
@@ -1783,6 +1963,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "fastfetch-aarch64.tar.gz",
@@ -1817,6 +1999,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "favoriteButton.qmd",
@@ -1853,6 +2040,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "favTagButton.qmd",
@@ -1889,6 +2081,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "feverLightSteps.qmd",
@@ -1929,6 +2126,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "filterAnnotatedPages.qmd",
@@ -1968,6 +2170,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "fixApploadRotation.qmd",
@@ -2005,6 +2212,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "fixBatteryIndicator.qmd",
@@ -2041,6 +2253,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "fixCustomFit.qmd",
@@ -2078,6 +2295,8 @@
         "armv7"
       ],
       "build": true,
+      "image": "eeems/remarkable-toolchain:5.8.203-aarch64",
+      "options": [],
       "sources": [
         {
           "name": "rm-fix-ebook-links-0.1.0.tar.gz",
@@ -2115,6 +2334,8 @@
         "armv7"
       ],
       "build": true,
+      "image": "eeems/remarkable-toolchain:5.8.203-aarch64",
+      "options": [],
       "sources": [
         {
           "name": "rm-fix-ligature-text-0.1.0.tar.gz",
@@ -2151,6 +2372,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "fixLightIndicatorGap.qmd",
@@ -2190,6 +2416,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "fixPageNumberOnSlider.qmd",
@@ -2226,6 +2457,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "fixQuickSettingsTempSeparator.qmd",
@@ -2262,6 +2498,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "fixFilters.qmd",
@@ -2298,6 +2539,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "floating.qmd",
@@ -2337,6 +2583,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "forceKoreaderLandscape.qmd",
@@ -2373,6 +2624,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "forceSync.qmd",
@@ -2409,6 +2665,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "forceWideColumn.qmd",
@@ -2445,6 +2706,8 @@
         "aarch64"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/rust:v4.0",
+      "options": [],
       "sources": [
         {
           "name": "fourcolour-1.5.2.tar.gz",
@@ -2478,6 +2741,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "fourFingerChangeFilter.qmd",
@@ -2515,6 +2783,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "fourFingerSwipeForLastDoc.qmd",
@@ -2552,6 +2825,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "gestik.qmd",
@@ -2594,6 +2872,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "gesture_colors_fouzr.qmd",
@@ -2632,6 +2912,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "gestureContrastToggle.qmd",
@@ -2668,6 +2953,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "gestureResetView.qmd",
@@ -2704,6 +2994,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "swipe_edge_for_eraser.qmd",
@@ -2742,6 +3034,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "swipe_edge_for_selection.qmd",
@@ -2779,6 +3073,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "diagonalerase.qmd",
@@ -2817,6 +3113,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "diagonalselection.qmd",
@@ -2854,6 +3152,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "four-finger-document-drawer.qmd",
@@ -2893,6 +3193,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "quicktoolsreset.qmd",
@@ -2931,6 +3233,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "gestures.qmd",
@@ -2971,6 +3275,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "gesture_base_fouzr.qmd",
@@ -3007,6 +3313,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "swap_erase.qmd",
@@ -3044,6 +3352,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "hide_show_toolbar.qmd",
@@ -3082,6 +3392,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "gestures.qmd",
@@ -3118,6 +3433,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "thicknessgesture.qmd",
@@ -3155,6 +3472,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "gestureTapToPage.qmd",
@@ -3191,6 +3513,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "gestureToolbarHide.qmd",
@@ -3227,6 +3554,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "gestureToolbarShow.qmd",
@@ -3263,6 +3595,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "ghostbuster.qmd",
@@ -3300,6 +3637,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "gomarkablestream-1.3.1-aarch64",
@@ -3343,6 +3682,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "hideBackToPageBar.qmd",
@@ -3380,6 +3724,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "hideDevModeIcon.qmd",
@@ -3418,6 +3767,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "hideDocumentClose.qmd",
@@ -3454,6 +3808,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "hideHyperlinkBackButton.qmd",
@@ -3490,6 +3849,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "hidePageLabelsInFullscreen.qmd",
@@ -3526,6 +3890,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "hideShowToolbar.qmd",
@@ -3562,6 +3931,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "hideTitleQuickBrowse.qmd",
@@ -3598,6 +3972,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "hideZoomIndicator.qmd",
@@ -3635,6 +4014,8 @@
         "armv7"
       ],
       "build": true,
+      "image": "eeems/remarkable-toolchain:5.8.203-aarch64",
+      "options": [],
       "sources": [
         {
           "name": "rm-highlight-reflow-0.1.2.tar.gz",
@@ -3673,6 +4054,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "hyfetch-aarch64.tar.gz",
@@ -3709,6 +4092,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "ingatellentSettings.qmd",
@@ -3746,6 +4134,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "irilon-1.0.1-arm64.zip",
@@ -3788,6 +4178,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "jq-linux-arm64",
@@ -3826,6 +4218,10 @@
         "aarch64"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/base:v4.0",
+      "options": [
+        "strip"
+      ],
       "sources": [
         {
           "name": "v2.6.0.zip",
@@ -3870,6 +4266,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "koreader-remarkable-aarch64-v2026.07.1.zip",
@@ -3916,6 +4314,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "less-aarch64.tar.gz",
@@ -3949,6 +4349,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "librarian-aarch64.so",
@@ -3991,6 +4393,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "linkFromSelection.qmd",
@@ -4027,6 +4434,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "link-touch-targets.qmd",
@@ -4064,6 +4473,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "literm-aarch64.so",
@@ -4108,6 +4519,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "micro-2.0.14-armv7.tar.gz",
@@ -4140,6 +4553,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "miniLightSleep.qmd",
@@ -4176,6 +4594,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "moreLightSettings.qmd",
@@ -4217,6 +4640,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "mount-rw",
@@ -4255,6 +4680,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "navHistory.qmd",
@@ -4291,6 +4721,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "navigateUsingArrowKeys.qmd",
@@ -4331,6 +4766,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "nav-sidebar-scroller.qmd",
@@ -4368,6 +4805,10 @@
         "aarch64"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/base:v4.0",
+      "options": [
+        "strip"
+      ],
       "sources": [
         {
           "name": "netevent-2.2.2.tar.gz",
@@ -4396,6 +4837,8 @@
         "aarch64"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/base:v4.0",
+      "options": [],
       "sources": [
         {
           "name": "netsurf-reMarkable-125e7e10d044e6eef1fa391a979067fb1c18cb3c.zip",
@@ -4450,6 +4893,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "service-overrides.conf",
@@ -4489,6 +4934,10 @@
         "aarch64"
       ],
       "build": true,
+      "image": "ghcr.io/eeems-org/oxide-toolchain:5.8.203-rmpp",
+      "options": [
+        "strip"
+      ],
       "sources": [
         {
           "name": "oxide-3.4.tar.gz",
@@ -4720,6 +5169,8 @@
         "aarch64"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "pandoc-3.12.1-linux-arm64.tar.gz",
@@ -4755,6 +5206,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "penLayerMemory.qmd",
@@ -4792,6 +5248,8 @@
         "armv7"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/golang:v4.0",
+      "options": [],
       "sources": [
         {
           "name": "pitwall-1.1.0.tar.gz",
@@ -4839,6 +5297,8 @@
         "armv7"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/rust:v4.0",
+      "options": [],
       "sources": [
         {
           "name": "0.9.44-rm-release-14.zip",
@@ -4879,6 +5339,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "preventNotebookZoomOut.qmd",
@@ -4917,6 +5382,8 @@
         "aarch64"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/python:v4.0",
+      "options": [],
       "sources": [
         {
           "name": "puzzles-source.tar.gz",
@@ -4957,6 +5424,10 @@
         "armv7"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/rust:v4.0",
+      "options": [
+        "strip"
+      ],
       "sources": [
         {
           "name": "qtfblight-0.1.3.zip",
@@ -4999,6 +5470,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "qt-plugin-path.conf",
@@ -5031,6 +5504,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "quickSettingsBluetooth.qmd",
@@ -5068,6 +5546,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "quickSettingsClockSerif.qmd",
@@ -5104,6 +5587,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "quickSettingsScreenshot.qmd",
@@ -5144,6 +5632,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "!check",
+        "!fhs"
+      ],
       "sources": [
         {
           "name": "quickSettingsTimer.qmd",
@@ -5182,6 +5675,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "quicksheetUseTemplate.qmd",
@@ -5218,6 +5716,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "randomSleepScreen.qmd",
@@ -5254,6 +5757,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "recentsTagged.qmd",
@@ -5291,6 +5799,10 @@
         "armv7"
       ],
       "build": true,
+      "image": "eeems/remarkable-toolchain:5.6.75-rmpp",
+      "options": [
+        "strip"
+      ],
       "sources": [
         {
           "name": "reMarkdown-0.3.0.tar.gz",
@@ -5322,6 +5834,10 @@
         "armv7"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/rust:v4.0",
+      "options": [
+        "strip"
+      ],
       "sources": [
         {
           "name": "restream-1.5.0.tar.gz",
@@ -5350,6 +5866,8 @@
         "armv7"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/rust:v4.0",
+      "options": [],
       "sources": [
         {
           "name": "retaskable-1.0.5.tar.gz",
@@ -5397,6 +5915,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "installer-rmpro.sh",
@@ -5438,6 +5958,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "rm-hacks-qmd-69f905c2747da6bfc6fa79f7c505d43d559acbf2.tar.gz",
@@ -5469,6 +5994,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "rm-hacks-qmd-a5a921cda5b0db3fa9a93fd016187a8928abfe9b.tar.gz",
@@ -5500,6 +6030,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "rm-hacks-qmd-a5a921cda5b0db3fa9a93fd016187a8928abfe9b.tar.gz",
@@ -5531,6 +6066,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "rm-hacks-qmd-a5a921cda5b0db3fa9a93fd016187a8928abfe9b.tar.gz",
@@ -5563,6 +6103,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "rm-pdfium-aarch64.so",
@@ -5606,6 +6148,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "rm-pokemon-aarch64",
@@ -5644,6 +6188,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "rm-shot-aarch64.so",
@@ -5687,6 +6233,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "rmstream-aarch64.tar.gz",
@@ -5731,6 +6279,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "rm-stylus-aarch64.so",
@@ -5771,6 +6321,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "rmtree-aarch64.tar.gz",
@@ -5809,6 +6361,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "rm-version-switcher-aarch64.tar.gz",
@@ -5846,6 +6400,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "rubberEraserForRm1.qmd",
@@ -5885,6 +6444,8 @@
         "armv7"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/rust:v4.0",
+      "options": [],
       "sources": [
         {
           "name": "saver-remarkable-0.2.0.tar.gz",
@@ -5935,6 +6496,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "scrollScreenUpOrDown.qmd",
@@ -5974,6 +6540,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "selectionErase.qmd",
@@ -6010,6 +6581,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "selectionStuff.qmd",
@@ -6046,6 +6619,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "settingsRmSyncRestart.qmd",
@@ -6083,6 +6661,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "settings-sidebar-scroller.qmd",
@@ -6119,6 +6699,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "share-button-to-menu.qmd",
@@ -6155,6 +6737,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "shortcutsToChooseEraser.qmd",
@@ -6192,6 +6779,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "clock.qmd",
@@ -6228,6 +6820,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "sortTemplatesRecent.qmd",
@@ -6265,6 +6862,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "rm-sync.service",
@@ -6304,6 +6903,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "starship-aarch64-unknown-linux-musl.tar.gz",
@@ -6345,6 +6946,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "stylusButtonEraser.qmd",
@@ -6383,6 +6989,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "stylusButtonUndoRedo.qmd",
@@ -6423,6 +7034,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "stylus-remapper-aarch64.tar.gz",
@@ -6472,6 +7085,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "swipeToHideOrShowToolbar.qmd",
@@ -6508,6 +7126,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "tagButton.qmd",
@@ -6544,6 +7167,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "tags-button-to-menu.qmd",
@@ -6581,6 +7206,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "tailscale_1.104.5_arm.tgz",
@@ -6648,6 +7275,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "tapToChangeViewOrPage.qmd",
@@ -6688,6 +7320,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "threeFingerSwipeToResetView.qmd",
@@ -6725,6 +7362,8 @@
         "armv7"
       ],
       "build": true,
+      "image": "eeems/remarkable-toolchain:5.6.75-rmpp",
+      "options": [],
       "sources": [
         {
           "name": "external.manifest.json",
@@ -6760,6 +7399,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "tocFromSelection.qmd",
@@ -6797,6 +7441,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "toolbar_icon.qmd",
@@ -6833,6 +7482,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "touchLock.qmd",
@@ -6870,6 +7524,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "tripletap-1.1.1.tar.gz",
@@ -6911,6 +7567,8 @@
         "armv7"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/golang:v4.0",
+      "options": [],
       "sources": [
         {
           "name": "trmnl-remarkable-2.4.0.tar.gz",
@@ -6944,6 +7602,8 @@
         "aarch64"
       ],
       "build": true,
+      "image": "eeems/remarkable-toolchain:6.0.112-aarch64",
+      "options": [],
       "sources": [
         {
           "name": "kernel.tar.gz",
@@ -6982,6 +7642,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "uncompressDock.qmd",
@@ -7018,6 +7683,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "unlockMethodsContent.qmd",
@@ -7055,6 +7725,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "vellum-aarch64",
@@ -7102,6 +7774,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "_apk",
@@ -7134,6 +7811,8 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "update-hosts.sh",
@@ -7172,6 +7851,10 @@
         "armv7"
       ],
       "build": true,
+      "image": "eeems/remarkable-toolchain:5.6.75-rmpp",
+      "options": [
+        "strip"
+      ],
       "sources": [
         {
           "name": "LICENSE.md",
@@ -7206,6 +7889,10 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "white-ebook-margins.qmd",
@@ -7243,6 +7930,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "xovi-aarch64.so",
@@ -7285,6 +7974,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "xovi-aarch64.tar.gz",
@@ -7394,6 +8085,11 @@
         "noarch"
       ],
       "build": false,
+      "image": "",
+      "options": [
+        "strip",
+        "tracedeps"
+      ],
       "sources": [
         {
           "name": "xovi_Settings_Main.qmd",
@@ -7431,6 +8127,8 @@
         "aarch64"
       ],
       "build": true,
+      "image": "eeems/remarkable-toolchain:5.6.75-rmpp",
+      "options": [],
       "sources": [
         {
           "name": "external.manifest.json",
@@ -7469,6 +8167,10 @@
         "aarch64"
       ],
       "build": true,
+      "image": "ghcr.io/toltec-dev/base:v4.0",
+      "options": [
+        "strip"
+      ],
       "sources": [
         {
           "name": "zerotier-one-1.16.2.tar.gz",
@@ -7509,6 +8211,8 @@
         "armv7"
       ],
       "build": false,
+      "image": "",
+      "options": [],
       "sources": [
         {
           "name": "zig-arm-linux-0.17.1.tar.xz",

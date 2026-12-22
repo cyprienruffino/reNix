@@ -69,13 +69,18 @@ for dir in "$repo"/packages/*/; do
             ( describe "${entry#*:}" )
         done | jq -s .)
 
+        # The container image build() runs in, for aarch64
+        img=$(if declare -F image >/dev/null; then image 2>/dev/null; else echo "${image:-}"; fi)
+
         jq -n --arg pkg "$pkg" --arg ver "$pkgver" --arg rel "${pkgrel:-0}" \
+            --arg image "$img" --arg options "${options:-}" \
             --arg arch "${arch:-}" --arg license "${license:-}" --arg url "${url:-}" \
             --argjson build "$(declare -F build >/dev/null && echo true || echo false)" \
             --argjson sources "$sources" --argjson sums "$sums" \
             --argjson main "$main" --argjson subs "$subs" \
             '{ ($pkg): { version: $ver, release: $rel, url: $url, license: $license,
-               arch: ($arch | split(" ")), build: $build,
+               arch: ($arch | split(" ")), build: $build, image: $image,
+               options: ($options | split("\\s+"; null) | map(select(. != ""))),
                sources: ($sources | map(. + (if .local then {} else { sha512: $sums[.name] } end))),
                main: $main, subpackages: $subs } }'
     ) || echo "skipping $pkg" >&2
