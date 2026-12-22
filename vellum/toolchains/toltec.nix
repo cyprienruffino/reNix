@@ -103,6 +103,7 @@ let
   };
 in
 {
+  inherit aptGet;
   base = image { };
   golang = image {
     extra = "export GOARCH=arm64\n";
@@ -162,7 +163,8 @@ in
 
   # A package's Go modules, fetched as its vendor folder (go mod vendor),
   # from the folder it builds in
-  goVendor = { hash, dir ? "." }: {
+  # (root: where the build finds dir, when the sources aren't in $builddir)
+  goVendor = { hash, dir ? ".", root ? "$builddir" }: {
     inherit hash;
     tools = [ go ];
     fetch = ''
@@ -171,8 +173,8 @@ in
       go mod vendor -o $out
     '';
     use = fetched: ''
-      cp -r ${fetched} "$builddir"/${dir}/vendor
-      chmod -R u+w "$builddir"/${dir}/vendor
+      cp -r ${fetched} "${root}"/${dir}/vendor
+      chmod -R u+w "${root}"/${dir}/vendor
     '';
   };
 }

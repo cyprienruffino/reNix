@@ -138,7 +138,8 @@ Vellum's recipes: updating reNix updates them.
   highlight-reflow (with reMarkable's SDK), keyd, netevent, zerotier-one,
   pitwall, bandwhich, chessmarkable, doomarkable, qtfblight, fourcolour,
   retaskable, saver-remarkable and puzzles (with nixpkgs' compilers, Rust
-  and Python, in place of toltec's: they run on Nix's libraries). Other
+  and Python, in place of toltec's: they run on Nix's libraries),
+  remarkdown, tilem, vnsee-qtfb and yaft (with reMarkable's SDK). Other
   compiled packages aren't available yet, nor are packages with files
   outside `/home/root`.
 - **A few packages come from reNix's own recipes**, because their Vellum

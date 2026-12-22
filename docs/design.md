@@ -260,10 +260,15 @@ folder), and the Rust ones, whose crates are too: bandwhich,
 chessmarkable, doomarkable, qtfblight, and fourcolour, retaskable and
 saver-remarkable (with `rcc`); and puzzles, on toltec's Python image, whose
 Python has okp, the one package a recipe pip-installs (pip finds it there).
-A package whose image isn't in `vellum/toolchains/` is left out:
-eeems/remarkable-toolchain:5.6.75, whose SDK reMarkable only published for
-x86_64 hosts. So are recipes that install tools (`apt-get`) or download
-during `build()` (the 5.6.75 ones), unless reNix has its own recipe.
+The Paper Pro's 5.6.75 SDK, which reMarkable only published for x86_64
+hosts, is replaced by 5.8.203's, the oldest for arm64 ones, for remarkdown,
+tilem, vnsee-qtfb and yaft (the same files, the same sizes). What their
+recipes download (git checkouts in `prepare()`, which doesn't run, Go
+modules, the archives CMake fetches) is fetched beforehand by its pinned
+hash, and what they install with `apt-get` (Go, xxd) is nixpkgs'. A
+package whose image isn't in `vellum/toolchains/` is left out, and so are
+recipes that install tools or download during `build()` in ways reNix
+doesn't provide, unless reNix has its own recipe.
 
 reNix's own recipes (`vellum/recipes/`) stand in for such packages, under
 Vellum's name: netsurf (nixpkgs' image libraries, and NetSurf's libraries

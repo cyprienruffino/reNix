@@ -31,6 +31,56 @@ let
     tools = toolchainBase;
   };
 
+  # A git checkout that a recipe's prepare() makes (prepare() doesn't run:
+  # it downloads), with its submodules and Git LFS files, without .git
+  gitCheckout = { hash, url, rev, dir, lfs ? false }: {
+    inherit hash;
+    tools = [ pkgs.git ] ++ lib.optional lfs pkgs.git-lfs;
+    fetch = ''
+      export HOME=$TMPDIR
+      git init -q $out
+      cd $out
+      ${lib.optionalString lfs "git lfs install --local"}
+      git remote add origin ${url}
+      git fetch -q --depth 1 origin ${rev}
+      git checkout -q FETCH_HEAD
+      git submodule -q update --init --recursive --depth 1
+      ${lib.optionalString lfs "git lfs pull"}
+      find . -name .git -prune -exec rm -rf {} +
+    '';
+    use = fetched: ''
+      cp -r ${fetched} "$srcdir"/${dir}
+      chmod -R u+w "$srcdir"/${dir}
+    '';
+  };
+  # rM2-stuff, and the archives its CMake downloads (FetchContent), which
+  # its CMake files then take from the store
+  rM2-stuff = hash: let
+    checkout = gitCheckout {
+      inherit hash;
+      url = "https://github.com/timower/rM2-stuff.git";
+      rev = "refs/tags/v0.1.4";
+      dir = "rM2-stuff-0.1.4";
+      lfs = true;
+    };
+    archives = {
+      frida = "https://github.com/frida/frida/releases/download/16.1.4/frida-gum-devkit-16.1.4-linux-arm64.tar.xz";
+      utfcpp = "https://github.com/nemtrif/utfcpp/archive/refs/tags/v4.0.0.tar.gz";
+      expected = "https://github.com/TartanLlama/expected/archive/refs/tags/v1.1.0.tar.gz";
+      catch2 = "https://github.com/catchorg/Catch2/archive/refs/tags/v3.4.0.tar.gz";
+    };
+  in checkout // {
+    tools = checkout.tools ++ [ pkgs.curl ];
+    fetch = checkout.fetch + lib.concatStrings (lib.mapAttrsToList (name: url: ''
+      mkdir -p downloads
+      curl -Lfso downloads/${name}-${baseNameOf url} ${url}
+    '') archives);
+    use = fetched: checkout.use fetched + lib.concatStrings (lib.mapAttrsToList (name: url: ''
+      sed -i 's|URL [^ )]*${baseNameOf url}|URL ${fetched}/downloads/${name}-${baseNameOf url}|; s|URL "''${URL}"|URL ${fetched}/downloads/frida-${baseNameOf archives.frida}|' \
+        "$srcdir"/rM2-stuff-0.1.4/vendor/${name}/CMakeLists.txt
+    '') archives);
+  };
+
   ferrari5 = codexSdk { version = "5.8.203"; device = "ferrari"; };
 in
 {
@@ -46,6 +96,20 @@ in
     # xovi extensions (fix-ebook-links...), tun's kernel module
     "eeems/remarkable-toolchain:5.8.203-aarch64" = arm64Toolchain "5.8.203";
     "eeems/remarkable-toolchain:6.0.112-aarch64" = arm64Toolchain "6.0.112";
+
+    # The Paper Pro's 5.6.75 SDK, which reMarkable only published for
+    # x86_64 hosts: 5.8.203's, the oldest for arm64 ones (the binaries run
+    # on the Pro and the Move, as 5.6.75's). What its recipes install with
+    # apt-get is nixpkgs'
+    "eeems/remarkable-toolchain:5.6.75-rmpp" = {
+      sdks = [ ferrari5 ];
+      # (and tic, which Debian images have: yaft compiles its terminfo)
+      tools = toolchainBase ++ [ pkgs.buildPackages.go pkgs.buildPackages.xxd pkgs.buildPackages.ncurses ];
+      binds."/usr/local/bin/apt-get" = toltec.aptGet [ "golang-go" "xxd" ];
+      buildOnly = [ pkgs.buildPackages.go pkgs.buildPackages.xxd pkgs.buildPackages.ncurses ];
+      # (-trimpath: no reference to Go in the binary)
+      env = { GOTOOLCHAIN = "local"; GOFLAGS = "-trimpath"; };
+    };
 
     # toltec's, from nixpkgs (toltec.nix): C and C++ apps, Go
     "ghcr.io/toltec-dev/base:v4.0" = toltec.base;
@@ -63,6 +127,17 @@ in
   fetches = {
     # Go modules, as vendor folders
     pitwall = toltec.goVendor { hash = "sha256-1A4snaMM1yYJixp4SNGv5z6aQgXiRPE6pm+5ksD/IQc="; };
+    remarkdown = toltec.goVendor { hash = "sha256-WP9AxMFNdcbaoXOZROkQ0ASDW+4c4+yrhsKO+px/pGc="; dir = "reMarkdown-0.3.0"; root = "$srcdir"; };
+
+    # What prepare() checks out with git
+    vnsee-qtfb = gitCheckout {
+      hash = "sha256-EvZFdlkSC3XTCD/KJi00AuH7xHharCVkUfjOjgo5+iA=";
+      url = "https://github.com/asivery/vnsee.git";
+      rev = "5b220964df149943a7a2e5033feab4a1eae9321d";
+      dir = "vnsee-5b220964df149943a7a2e5033feab4a1eae9321d";
+    };
+    yaft = rM2-stuff "sha256-j0qc8kQULLZyi8zeF/DZrR2m/DeFDiIfg9+q7/HCI3o=";
+    tilem = rM2-stuff "sha256-j0qc8kQULLZyi8zeF/DZrR2m/DeFDiIfg9+q7/HCI3o=";
 
     # Crates, as vendor folders
     bandwhich = toltec.cargoVendor { hash = "sha256-SedQ+SrSK7tHpJeTVZO00NCv0od5qfXNRpUdp6f32vc="; };
