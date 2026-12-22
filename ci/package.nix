@@ -26,6 +26,6 @@ let
   # packages.
   vellum = if kind == "flake" then (builtins.getFlake source).legacyPackages.aarch64-linux.vellum or { } else { };
   compiled = pkgs.lib.mapAttrs' (_: p: pkgs.lib.nameValuePair "vellum-${p.passthru.vellum.pkg}" p.drvPath)
-    (pkgs.lib.filterAttrs (_: p: p.passthru ? sdk) vellum);
+    (pkgs.lib.filterAttrs (_: p: p.passthru ? sdks) vellum);
 in
 builtins.mapAttrs (_: drv: drv.drvPath) (reNix.lib.packagesFor pkgs entries) // compiled

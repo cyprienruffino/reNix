@@ -163,8 +163,11 @@ upstream's files and copies them under `/home/root`.
 - `lib/vellum` makes each package and subpackage a derivation that fetches
   its sources by their checksums and runs the VELBUILD's own `unpack()`
   and `package()`, its output mirroring `/home/root`.
-  It runs from `$builddir`, as abuild does. A package's systemd units
-  (`systemdunits`) go in its output too.
+  It gives them abuild's environment: `$startdir` (the recipe's folder),
+  `$srcdir`, `$SRCDEST`, `$builddir` (where it runs), abuild's messages
+  (`msg`, `die`...), subpackage functions named as abuild names them
+  (`foo-doc` runs `doc`), and the busybox tools recipes call (`unzip`). A
+  package's systemd units (`systemdunits`) go in its output too.
 - `modules/vellum` links the selected packages' files into `/home/root` and
   runs their hooks as Vellum does (install, upgrade, removal, from the
   previous generation's paths). Dependencies come along.
@@ -188,14 +191,21 @@ Vellum's `build()` runs in a container image (vbuild): reMarkable's SDK
 package's own (oxide's). reNix rebuilds those images' environments with
 Nix, in `vellum/builds.nix`:
 
-- **The SDK** (`lib/vellum/codex-sdk.nix`) is reMarkable's public
-  installer, fetched by its checksum and run in a derivation (its
-  post-relocation scripts get their interpreters' paths first). It's the
-  same SDK as the images', for the build machine's system (x86_64 or
-  aarch64), and lives at its store path.
+- **The SDKs** (`lib/vellum/codex-sdk.nix`) are reMarkable's public
+  installers, fetched by their checksums and run in a derivation (their
+  post-relocation scripts get their interpreters' paths first). They're the
+  same SDKs as the images', for the build machine's system (x86_64 or
+  aarch64). Each is installed for `/opt/codex/<device>/<version>`, where
+  the images have it (bubblewrap shows the output there while it
+  installs): its scripts and the paths compiled into the packages (Qt's
+  header names, in its asserts) are the image's, not a store path.
 - **The image's layout**: `build()` runs under bubblewrap in a fresh root,
   as in the container: `/home/root` and `/root` writable but not kept,
-  `/usr/bin/env`, and the SDK also at `/opt/codex/<device>/<version>`.
+  `/bin/sh`, `/bin/bash`, `/usr/bin/env`, and the image's SDKs at
+  `/opt/codex/<device>/<version>`: one in oxide's image, the three arm64
+  tablets' side by side in eeems/remarkable-toolchain's `-aarch64` ones
+  (`build()` sources the one it wants). Stripping uses the environment
+  `build()` leaves, as vbuild does.
   Some builds write to `/home/root` (oxide installs Zig's build output
   there before installing it in its tree). It needs unprivileged user
   namespaces, which Ubuntu restricts by default
@@ -211,10 +221,16 @@ Nix, in `vellum/builds.nix`:
 - **Built by CI**, on arm64 runners (ci/package.nix lists them), and cached:
   the SDK's 3.5 GB never reach the cache or the tablets.
 
-oxide (3.4, 16 packages) is the first. Its programs match Vellum's
-published build: same files, same libraries and RUNPATH, same sizes,
-differing in a few dozen bytes each (the build ID and a few embedded
-values). A package whose image isn't in `vellum/builds.nix` is left out.
+So far: oxide (3.4, 16 packages), whose programs match Vellum's published
+build (same files, same libraries and RUNPATH, same sizes, differing in a
+few dozen bytes each: the build ID and a few embedded values); tun (the
+TUN kernel module for each arm64 tablet), and the xovi extensions built
+with the SDK alone (fix-ebook-links, fix-ligature-text,
+ebook-fit-to-height, highlight-reflow). A package whose image isn't in
+`vellum/builds.nix` is left out: toltec's images (keyd, netsurf, the Rust
+and Go apps...), and eeems/remarkable-toolchain:5.6.75, whose SDK reMarkable
+only published for x86_64 hosts (and whose packages install tools or
+download during `build()`).
 
 ### No builds during evaluation
 

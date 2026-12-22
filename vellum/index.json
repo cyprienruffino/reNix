@@ -4247,7 +4247,7 @@
       "subpackages": [
         {
           "name": "keyd-doc",
-          "function": "keyd-doc",
+          "function": "doc",
           "description": "A key remapping daemon for linux",
           "category": "utilities",
           "depends": [],
@@ -8237,8 +8237,8 @@
       "subpackages": [
         {
           "name": "zig-doc",
-          "function": "zig-doc",
-          "description": "A general-purpose programming language and toolchain for maintaining robust, optimal and reusable software",
+          "function": "doc",
+          "description": "Zig documentation (language reference)",
           "category": "development",
           "depends": [],
           "hooks": [],

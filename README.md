@@ -150,8 +150,10 @@ package's range. reNix pins Vellum's recipes: updating reNix updates them.
 Packages that compile code build in a Nix version of the container image
 Vellum builds them in (reMarkable's SDK and the same tools), with what
 their build downloads pinned in advance. reNix's CI builds them and
-caches the result, so tablets download them. So far that's
-[oxide](https://oxide.eeems.codes); other compiled packages aren't
+caches the result, so tablets download them. So far those are
+[oxide](https://oxide.eeems.codes), tun and the xovi extensions built with
+reMarkable's SDK alone (fix-ebook-links, fix-ligature-text,
+ebook-fit-to-height, highlight-reflow); other compiled packages aren't
 available yet. Packages with other files outside `/home/root` aren't
 supported.
 

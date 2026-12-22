@@ -4,9 +4,14 @@
 # pkg-config...). Built from reMarkable's public installer, for the PC's
 # system or an arm64 one.
 #
+# It's installed for /opt/codex/<device>/<version>, where the images have
+# it: its scripts and paths name that folder, not the store path, so it
+# runs where a build puts it there (lib/vellum, with bubblewrap), and what
+# it builds names the same paths as Vellum's builds.
+#
 #   (codexSdk { version = "5.8.203"; device = "ferrari"; }).setup
 #   # . it to set up the environment, as $ENVIRONMENT_SETUP
-{ lib, stdenvNoCC, fetchurl, python3, file, which, xz }:
+{ lib, stdenvNoCC, fetchurl, python3, file, which, xz, zstd, bubblewrap }:
 
 let
   # Each SDK by version and device, from Vellum's images (Eeems/images):
@@ -22,13 +27,33 @@ let
         x86_64 = "150826499b9e02b80d1acdfb89cad6b68bcf0b8862fb5258efd90ace115f2d54";
         aarch64 = "ae0dcec8ff161a90f72b5bbeb77f11c5a14c6c6045c1655584561935994c1832";
       };
+      tatsu = {
+        x86_64 = "3f131c6c989679a3e648ed4325e83b481da55cdb96f5665b413a8fc76b55f10d";
+        aarch64 = "90186bbbea7219002ad93b2197c753ac87284bebdde14f8eaeac27dbd9e11fcb";
+      };
+    };
+    "6.0.112" = {
+      release = "3.29.1.0";
+      ferrari = {
+        x86_64 = "e517362f102f77e0b140c0ed53a74bea8a3e6fe4048199ea44df7d9af2683ebb";
+        aarch64 = "83127c0bcfe69265aabec378190dbe36e9903dd2986c0c17093fbd24901d1efc";
+      };
+      chiappa = {
+        x86_64 = "0e0c1ac4e432de1aada25109e17c2b70a3be3080bd08fda9cc09f080a3434186";
+        aarch64 = "6448961ed87453e7e79a621e05944a9d571949e1d8ec8d7f13b429e4fcf31bce";
+      };
+      tatsu = {
+        x86_64 = "00d890c04cb08daabd48d7e5f63b02b3e8d1d707efecbe0923cf869c6aaabe21";
+        aarch64 = "b636ca19b813b9ebcb860cec5e77c6d5d604198063191a456544d6967626373b";
+      };
     };
   };
 in
 { version, device }:
 
 let
-  # Its environment script's name, by device (the tablet's CPU)
+  # Its environment script's name, by device (the tablet's CPU), for
+  # images that give it as $ENVIRONMENT_SETUP
   setupNames = {
     ferrari = "environment-setup-cortexa53-crypto-remarkable-linux";
     chiappa = "environment-setup-cortexa55-remarkable-linux";
@@ -46,7 +71,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     sha256 = hash;
   };
 
-  nativeBuildInputs = [ python3 file which xz ];
+  # Its archive is xz (5.x) or zstd (6.x)
+  nativeBuildInputs = [ python3 file which xz zstd bubblewrap ];
   dontUnpack = true;
   # It's prebuilt and relocated by its own installer: nothing to patch
   dontFixup = true;
@@ -61,16 +87,22 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     for s in "$native_sysroot"/post-relocate-setup.d/*; do sed -i "1s|^#! */usr/bin/env  *python3|#!${python3}/bin/python3|; 1s|^#! */usr/bin/env  *sh$|#!/bin/sh|" "$s"; done' > installer.sh
     grep -q 'post-relocate-setup.d/\*' installer.sh
     tail -n +"$((marker + 1))" $src >> installer.sh
-    sh installer.sh -y -d $out
+    # Into $out, seen at /opt/codex/<device>/<version>
+    mkdir -p $out
+    bwrap --die-with-parent --tmpfs / \
+      --bind /nix /nix --bind "$NIX_BUILD_TOP" "$NIX_BUILD_TOP" \
+      --dev /dev --proc /proc --tmpfs /tmp --ro-bind /etc /etc --ro-bind /bin /bin \
+      --bind $out ${finalAttrs.passthru.installDir} --chdir "$PWD" -- \
+      sh installer.sh -y -d ${finalAttrs.passthru.installDir}
     runHook postInstall
   '';
 
   passthru = {
     inherit device;
-    # Where its installer puts it by default, and Vellum's images have it
+    # Where it's installed for, as Vellum's images have it
     installDir = "/opt/codex/${device}/${version}";
     # The script to source, as Vellum's images' $ENVIRONMENT_SETUP
-    setup = "${finalAttrs.finalPackage}/${setupNames.${device}}";
+    setup = "${finalAttrs.passthru.installDir}/${setupNames.${device} or (throw "reNix: no environment script known for ${device}'s SDK")}";
   };
 
   meta = {

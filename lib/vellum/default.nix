@@ -35,7 +35,12 @@ let
       sources = map (s: { inherit (s) name; path = fetchSource (s // { inherit pkg; }); }) info.sources;
     in ''
         export CARCH=aarch64 pkgname=${lib.escapeShellArg pkg} subpkgname=${lib.escapeShellArg subname}
-        export srcdir="$NIX_BUILD_TOP/src" pkgdir="${out}" subpkgdir="${out}" startdir="$NIX_BUILD_TOP"
+        # startdir: the recipe's folder, with its local files, as abuild has it
+        export srcdir="$NIX_BUILD_TOP/src" pkgdir="${out}" subpkgdir="${out}" startdir=${vellum}/packages/${pkg}
+        # Where abuild keeps the downloaded sources: here, $srcdir has them
+        export SRCDEST="$srcdir"
+        # Alpine's busybox has unzip, which some recipes call
+        export PATH="${pkgs.unzip}/bin:$PATH"
         mkdir -p "$srcdir"
         ${if tree != null then ''
           cp -a ${tree}/. "$srcdir"/
@@ -58,12 +63,22 @@ let
           command install "''${args[@]}"
         }
 
+        # abuild's messages, on stderr
+        msg() { printf '>>> %s: %s\n' "$pkgname" "$*" >&2; }
+        msg2() { printf '    %s\n' "$*" >&2; }
+        plain() { printf '    %s\n' "$*" >&2; }
+        warning() { printf '>>> WARNING: %s: %s\n' "$pkgname" "$*" >&2; }
+        warning2() { printf '    %s\n' "$*" >&2; }
+        error() { printf '>>> ERROR: %s: %s\n' "$pkgname" "$*" >&2; }
+        error2() { printf '    %s\n' "$*" >&2; }
+        die() { error "$@"; exit 1; }
+
         # abuild's default unpacking: archives, extracted into $srcdir
         default_unpack() {
           for f in "$srcdir"/*; do
             case "$f" in
               *.tar.gz|*.tgz|*.tar.bz2|*.tar.xz|*.tar) tar -xf "$f" -C "$srcdir" ;;
-              *.zip) ${pkgs.unzip}/bin/unzip -qo "$f" -d "$srcdir" ;;
+              *.zip) unzip -qo "$f" -d "$srcdir" ;;
             esac
           done
         }
@@ -100,8 +115,8 @@ let
   # vbuild does (unless options has !strip), then each package's step into
   # its own output: the build's tree isn't kept.
   # It runs in a root laid out like the image's (bubblewrap): /home/root and
-  # /root writable (not kept), /usr/bin/env, and the SDK also in /opt/codex,
-  # where the image has it.
+  # /root writable (not kept), /bin/sh, /bin/bash, /usr/bin/env, and the SDKs also in /opt/codex,
+  # where the image has them.
   buildFor = pkg: info:
     let
       image = imageOf info;
@@ -110,12 +125,14 @@ let
         set -eo pipefail
       '' + prelude { inherit pkg info; out = "$NIX_BUILD_TOP/pkg"; } + ''
         ${lib.optionalString (fetched != null) ((builds.fetches.${pkg}).use fetched)}
-        ( build )
+        # build(), keeping the environment it leaves: vbuild strips with it
+        # (the SDK it sourced last)
+        ( build; export -p > "$NIX_BUILD_TOP/build.env" )
         ${lib.optionalString (!lib.elem "!strip" info.options) ''
-          # vbuild's stripping: every ELF file the SDK's strip knows
+          # vbuild's stripping: every ELF file the build's strip knows
           (
             set +u
-            . "$ENVIRONMENT_SETUP"
+            . "$NIX_BUILD_TOP/build.env"
             STRIP=''${STRIP:-''${CROSS_COMPILE}strip}
             OBJDUMP=''${OBJDUMP:-''${CROSS_COMPILE}objdump}
             formats=" $("$STRIP" --info | sed -n 's/^\([a-z0-9][a-z0-9._-]*\)$/\1/p' | grep '^elf' | tr '\n' ' ') "
@@ -138,19 +155,19 @@ let
     pkgs.stdenv.mkDerivation ({
       name = "${pkg}-${info.version}-r${info.release}-build";
       nativeBuildInputs = image.tools ++ (with pkgs; [ bubblewrap bc file git lzop python3 zstd which perl ]);
-      ENVIRONMENT_SETUP = image.sdk.setup;
       outputs = map (outputNameOf info) ([ info.main ] ++ info.subpackages);
       dontFixup = true;
       # The tablet's files only: not the SDK, nor what was fetched for it
-      disallowedReferences = [ image.sdk ] ++ lib.optional (fetched != null) fetched;
-      passthru = { inherit (image) sdk; inherit fetched; };
+      disallowedReferences = image.sdks ++ lib.optional (fetched != null) fetched;
+      passthru = { inherit (image) sdks; inherit fetched; };
       buildCommand = ''
         mkdir -p "$NIX_BUILD_TOP/home-root" "$NIX_BUILD_TOP/root"
         bwrap --die-with-parent --tmpfs / \
           --bind /nix /nix --bind "$NIX_BUILD_TOP" "$NIX_BUILD_TOP" \
-          --dev /dev --proc /proc --tmpfs /tmp --ro-bind /etc /etc --ro-bind /bin /bin \
+          --dev /dev --proc /proc --tmpfs /tmp --ro-bind /etc /etc \
+          --symlink "$(command -v bash)" /bin/sh --symlink "$(command -v bash)" /bin/bash \
           --bind "$NIX_BUILD_TOP/home-root" /home/root --bind "$NIX_BUILD_TOP/root" /root \
-          --ro-bind ${image.sdk} ${image.sdk.installDir} \
+          ${lib.concatMapStrings (sdk: "--ro-bind ${sdk} ${sdk.installDir} ") image.sdks}\
           --symlink "$(command -v env)" /usr/bin/env --symlink "$(command -v bash)" /usr/bin/bash \
           --setenv HOME /root --setenv LC_ALL C.UTF-8 --chdir "$NIX_BUILD_TOP" -- \
           bash ${script}

@@ -66,7 +66,12 @@ for dir in "$repo"/packages/*/; do
         main=$(describe)
         subs=$(for entry in ${subpackages:-}; do
             subname=${entry%%:*}
-            ( describe "${entry#*:}" )
+            # abuild's: name:function, or the name's last part (foo-doc: doc)
+            case "$entry" in
+                *:*) fn=${entry#*:} ;;
+                *) fn=${subname##*-} ;;
+            esac
+            ( describe "$fn" )
         done | jq -s .)
 
         # The container image build() runs in, for aarch64
