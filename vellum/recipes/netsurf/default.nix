@@ -3,9 +3,9 @@
 # with apt-get, and its scripts download and build the image libraries and
 # clone NetSurf's: here, the libraries are nixpkgs' (from cache.nixos.org),
 # but for libcss, newer, and the fork's libnsfb, with the fork's browser.
-# The same files
-# as Vellum's package; Choices, external.manifest.json and icon.png are
-# Vellum's (MIT).
+# The same files as Vellum's package, but for the qtfb shim the manifest
+# preloads (Nix-linked, as the browser is); Choices, external.manifest.json
+# and icon.png are Vellum's (MIT).
 { lib, pkgs, target, qtPkgs, mkRecipe }:
 
 let
@@ -109,6 +109,22 @@ let
     hash = "sha256-Fr8KoxpXZVi1ER4AmJg4+nxbCG3kVwpKAHuCKkvSw9U=";
   };
 
+  # AppLoad's qtfb shim, which the manifest preloads, built against the same
+  # libraries as the browser: reNix's (~/shims) is built for the tablet's
+  # own, which Nix's loader doesn't search
+  shim = ns.stdenv.mkDerivation {
+    pname = "qtfb-shim-nix";
+    version = "0.6.0";
+    src = pkgs.callPackage ../../../catalogue/appload/source.nix { };
+    nativeBuildInputs = [ ns.buildPackages.cmake ];
+    cmakeDir = "../shim";
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 qtfb-shim.so $out/lib/qtfb-shim.so
+      runHook postInstall
+    '';
+  };
+
   dejavu = pkgs.fetchurl {
     url = "https://downloads.sourceforge.net/project/dejavu/dejavu/2.37/dejavu-fonts-ttf-2.37.tar.bz2";
     sha512 = "bafa39321021097432777f0825d700190c23f917d754a4504722cd8946716c22c083836294dab7f3ae7cf20af63c4d0944f3423bf4aa25dbca562d1f30e00654";
@@ -127,12 +143,13 @@ mkRecipe {
   depends = [ "appload" ];
 
   dontUnpack = true;
-  nativeBuildInputs = [ pkgs.unzip ];
+  nativeBuildInputs = [ pkgs.unzip pkgs.jq ];
   installPhase = ''
     runHook preInstall
     app=$out/home/root/xovi/exthome/appload/netsurf
     install -Dm755 ${browser}/bin/nsfb $app/netsurf
-    install -Dm644 ${./external.manifest.json} $app/external.manifest.json
+    jq --arg shim ${shim}/lib/qtfb-shim.so '.environment.LD_PRELOAD = $shim' ${./external.manifest.json} > manifest.json
+    install -Dm644 manifest.json $app/external.manifest.json
     install -Dm644 -t $app/res ${browser}/res/*
     install -Dm644 ${./Choices} $app/res/Choices
     install -Dm644 ${./icon.png} $app/icon.png
