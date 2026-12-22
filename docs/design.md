@@ -94,7 +94,7 @@ reNix/
 │  ├─ nix-mount/      checks /nix, warns after an OS update
 │  ├─ packages/       remarkable.packages: what reNix builds
 │  ├─ appload/        remarkable.appload.apps.<app>
-│  ├─ xovi/           remarkable.xovi: xovi, extensions, patches, scripts, tripletap
+│  ├─ xovi/           remarkable.xovi: xovi, extensions, scripts, tripletap
 │  └─ vellum/         remarkable.vellum.packages: Vellum's packages
 ├─ catalogue/         third-party software, built from its upstream sources
 ├─ vellum/            index.json, Vellum's recipes as data (import.sh)
@@ -137,25 +137,18 @@ does). The recipe gets reNix's builders and the source as arguments.
 
 ### The catalogue
 
-Third-party software for the tablet: xovi and its scripts, AppLoad and its
-shims, asivery's and rmitchellscott's xovi extensions, QML patches, and
-tripletap. Each is built from its upstream source at a pinned release, and
-CI caches the lot. A config uses it by name
-(`remarkable.xovi.extensions.appload = { }`), at the same recipe path CI
-builds, so the derivations match and the cache applies.
+What reNix itself is built on: xovi and its scripts, AppLoad and its
+shims, and qt-resource-rebuilder (which QML patches, and the hashtab
+checks after an OS update, rely on). Each is built from its upstream
+source at a pinned release, and CI caches them. A config uses them by
+name (`remarkable.xovi.extensions.appload = { }`), at the same recipe path
+CI builds, so the derivations match and the cache applies. Checks made
+when packaging them: each extension's exported symbols match its upstream
+release's, and the scripts are identical to upstream's files.
 
-Checks made when packaging them: each extension's exported symbols match
-its upstream release's, and the QML patches and scripts are identical to
-upstream's files. One package has no published source:
-bluetooth-settings, which uses its release's files.
-
-Each package declares what it needs (`passthru.renix.needs`: rm-shot needs
-framebuffer-spy), and a QML patch the OS version it was written for; a
-switch checks both.
-
-The catalogue is kept to what reNix itself is built on. Anything else that
-Vellum packages comes from Vellum's own recipes (next section): reNix
-doesn't take over maintaining packages that have maintainers.
+The catalogue is kept to that. Everything else that Vellum packages comes
+from Vellum's own recipes (next section): reNix doesn't take over
+maintaining packages that have maintainers.
 
 ### Vellum packages
 
@@ -170,12 +163,24 @@ upstream's files and copies them under `/home/root`.
 - `lib/vellum` makes each package and subpackage a derivation that fetches
   its sources by their checksums and runs the VELBUILD's own `unpack()`
   and `package()`, its output mirroring `/home/root`.
+  It runs from `$builddir`, as abuild does. A package's systemd units
+  (`systemdunits`) go in its output too.
 - `modules/vellum` links the selected packages' files into `/home/root` and
   runs their hooks as Vellum does (install, upgrade, removal, from the
-  previous generation's paths). Dependencies come along, except what reNix
-  provides itself, which a switch asks to be enabled instead.
+  previous generation's paths). Dependencies come along.
+- Nothing is installed twice. Vellum's packages of what the catalogue
+  provides (xovi, xovi-extensions for xovi's scripts, AppLoad,
+  qt-resource-rebuilder) are refused by name: a package that depends on
+  one gets the catalogue's, and a switch asks for it to be enabled. A file
+  placed both by a Vellum package and by the rest of the configuration
+  fails the build, and so do conflicting packages (`!name`).
+- Units go to `~/.local/share/renix/boot-units`, which the installer puts
+  on the root filesystem, as Vellum's hooks would: a switch never writes
+  there, and warns when a unit is missing or stale, or left behind by a
+  removed package. It also warns when the OS is outside a package's
+  range (`remarkable-os>=3.29`...).
 - Not supported yet: packages whose `build()` compiles code (in Vellum's
-  container images), and files outside `/home/root`.
+  container images), and other files outside `/home/root`.
 
 ### No builds during evaluation
 
@@ -269,7 +274,8 @@ Requirements:
 
 - **After a reboot:** the mount unit mounts `/nix`; everything else is in
   `/home`. xovi is started by hand (`~/xovi/start`) or by tripletap.
-- **After an OS update:** `/nix`, its unit and tripletap's are gone.
+- **After an OS update:** `/nix`, its unit and Vellum packages' units
+  (tripletap's...) are gone.
   Re-running the installer over SSH restores them; it's idempotent and finds
   the store in place. A switch flags what an update makes stale and
   doesn't fix by itself, since that restarts xochitl: qt-resource-rebuilder's

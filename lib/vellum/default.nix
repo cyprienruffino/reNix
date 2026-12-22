@@ -65,6 +65,9 @@ let
         set +u
         . ${vellum}/packages/${pkg}/VELBUILD
         if declare -F unpack >/dev/null; then unpack; else default_unpack; fi
+        # As abuild does, package() runs in $builddir when it exists
+        builddir=''${builddir:-$srcdir/$pkgname-$pkgver}
+        if [ -d "$builddir" ]; then cd "$builddir"; fi
         ${lib.optionalString (entry.function != "") ''
           unset -f package
           ${entry.function}
@@ -74,6 +77,12 @@ let
         # The hooks, each re-sourcing the VELBUILD on the tablet, as Vellum does
         meta="$out/share/renix/vellum"
         mkdir -p "$meta/hooks"
+
+        # Its systemd units (systemdunits, from $srcdir): Vellum's hooks copy
+        # them into /etc; reNix's installer does instead (modules/vellum)
+        ${lib.concatMapStrings (unit: ''
+          install -Dm644 "$srcdir"/${lib.escapeShellArg unit} "$meta/units/"${lib.escapeShellArg (baseNameOf unit)}
+        '') (entry.units or [ ])}
 
         # What lies outside /home/root (system files: units in /etc...), and
         # the empty folders, which linking files alone wouldn't create
@@ -97,7 +106,10 @@ let
         '') entry.hooks}
       '';
 
-      passthru.vellum = { inherit pkg; inherit (entry) depends hooks; };
+      passthru.vellum = {
+        inherit pkg; inherit (entry) depends hooks;
+        units = map baseNameOf (entry.units or [ ]);
+      };
       meta = {
         description = entry.description;
         homepage = info.url;

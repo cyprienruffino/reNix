@@ -1,5 +1,5 @@
-# rm-xovi-extensions: asivery's xovi extensions (qt-resource-rebuilder,
-# framebuffer-spy...) and xovi's scripts (xovi-setup/)
+# rm-xovi-extensions: asivery's xovi extensions (reNix builds
+# qt-resource-rebuilder) and xovi's scripts (xovi-setup/)
 { fetchFromGitHub }:
 
 fetchFromGitHub {

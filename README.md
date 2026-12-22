@@ -10,8 +10,10 @@ earlier generation. reMarkable's own system is left alone: reNix lives in
 `/home`, and survives reboots and OS updates.
 
 - **AppLoad apps**, built from their sources.
-- **xovi, AppLoad and popular extensions**, built from their upstream
-  sources ([the catalogue](#the-catalogue)).
+- **xovi and AppLoad**, built from their upstream sources
+  ([the catalogue](#the-catalogue)).
+- **Vellum's packages**: extensions, QML patches and tools, by name, from
+  their [Vellum](https://vellum.delivery) recipes.
 - **Anything from nixpkgs**: git, a compiler, Claude Code...
 - **A binary cache**: what reNix builds comes ready-made, so the tablet
   doesn't compile.
@@ -84,7 +86,7 @@ CMake app without one. Each app is linked into
 `~/xovi/exthome/appload/<name>`: tap Reload in AppLoad's menu after a
 switch. Apps' data (`~/.local/share/<app>`...) is never touched.
 
-### xovi, extensions and QML patches
+### xovi and extensions
 
 ```nix
 remarkable.xovi = {
@@ -94,8 +96,7 @@ remarkable.xovi = {
     qt-resource-rebuilder = { };
     xochitl-helpers.src = inputs.xochitl-helpers;   # from its source
   };
-  patches = [ "bluetooth-settings" ];   # QML patches, from the catalogue
-  tripletap.enable = true;          # press the power button 3 times to start xovi
+  tripletap.enable = true;          # press the power button 3 times to start xovi (Vellum's)
   tripletap.settings.TRIGGER_ACTION = "toggle";
   scripts.pre-start.my-hook = "${myHook}/bin/my-hook";   # run by ~/xovi/start
 };
@@ -105,42 +106,47 @@ xovi loads extensions when xochitl starts: after a switch that changes
 them, run `~/xovi/start`. It restarts xochitl, closing what's open, so
 reNix never runs it for you. A switch also warns about what needs doing by
 hand: rebuilding qt-resource-rebuilder's hashtab after an OS update
-(`~/xovi/rebuild_hashtable`), a QML patch written for another OS version,
-or tripletap's boot unit missing after an OS update (re-run the installer).
+(`~/xovi/rebuild_hashtable`), or a boot unit missing after an OS update
+(re-run the installer).
+
+Other extensions and QML patches come from [Vellum](#vellum-packages).
 
 ### The catalogue
 
-Built from their upstream sources at pinned releases, and cached:
+What reNix itself is built on, from upstream sources at pinned releases,
+and cached:
 
 | | |
 | --- | --- |
 | [xovi](https://github.com/asivery/xovi) | xovi itself, and its `start`, `stock` and `debug` scripts |
 | [AppLoad](https://github.com/asivery/rm-appload) | with its qtfb shims |
-| [asivery's extensions](https://github.com/asivery/rm-xovi-extensions) | qt-resource-rebuilder, framebuffer-spy, xovi-message-broker, qt-command-executor |
-| [literm](https://github.com/asivery/rm-literm) | a terminal inside xochitl |
-| rmitchellscott's extensions | [rm-shot](https://github.com/rmitchellscott/rm-shot), [rm-stylus](https://github.com/rmitchellscott/rm-stylus), [rm-pdfium](https://github.com/rmitchellscott/rm-pdfium) |
-| QML patches | [bluetooth-settings](https://github.com/rmitchellscott/xovi-bluetoothsettings) (its release files) |
-| [tripletap](https://github.com/rmitchellscott/xovi-tripletap) | starts xovi from the power button |
-
-A switch checks that what an extension needs is there too: rm-shot needs
-framebuffer-spy, QML patches need qt-resource-rebuilder.
+| [qt-resource-rebuilder](https://github.com/asivery/rm-xovi-extensions) | for QML patches |
 
 ### Vellum packages
 
-Anything else packaged for [Vellum](https://vellum.delivery), reMarkable's
+Everything else packaged for [Vellum](https://vellum.delivery), reMarkable's
 package manager, installs by name, built from its own recipe (its
-VELBUILD), as Vellum's maintainers keep it up to date:
+VELBUILD), as Vellum's maintainers keep it up to date: xovi extensions,
+QML patches, tools.
 
 ```nix
-remarkable.vellum.packages = [ "ghostbuster" "quicksettings-clock-serif" ];
+remarkable.vellum.packages = [ "rm-shot" "bluetooth-settings" "ghostbuster" ];
 ```
 
-Their dependencies come along, except what reNix itself provides (xovi,
-qt-resource-rebuilder...): a switch says what to enable for them. Their
-hooks run as Vellum runs them. After a switch that changes xovi's files,
-run `~/xovi/start`. Not supported yet: packages that compile code, and
-packages with files outside `/home/root`. reNix pins Vellum's recipes:
-updating reNix updates them.
+Their dependencies come along. What reNix provides itself (xovi, AppLoad,
+qt-resource-rebuilder) always comes from the catalogue: a switch refuses
+Vellum's packages of it, and says what to enable when a package needs it.
+Nothing is installed twice: a file that a Vellum package and the rest of
+your configuration both place fails the switch, and so do packages that
+Vellum says conflict.
+
+Their hooks run as Vellum runs them. After a switch that changes xovi's
+files, run `~/xovi/start`. A package's boot units (tripletap's...) are put
+on the root filesystem by the installer, not by a switch: re-run it when
+a switch says one is missing. A switch also warns when the OS is outside a
+package's range. Not supported yet: packages that compile code, and other
+files outside `/home/root`. reNix pins Vellum's recipes: updating reNix
+updates them.
 
 ### Files that were already there
 

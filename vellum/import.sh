@@ -2,7 +2,7 @@
 # Generates vellum/index.json from a checkout of Vellum's packages
 # (github.com/vellum-dev/vellum), so that Nix never has to parse a VELBUILD:
 # for each package and subpackage, its version, description, dependencies,
-# hooks, and every source with its SHA-512. reNix's derivations then run
+# hooks, systemd units, and every source with its SHA-512. reNix's derivations then run
 # the VELBUILDs themselves (lib/vellum).
 #
 #   vellum/import.sh VELLUM_CHECKOUT > vellum/index.json
@@ -21,7 +21,9 @@ describe() {
     local fn=${1:-}
     local name=$pkgname
     if [ -n "$fn" ]; then
+        # A subpackage's systemd units are its own, as vbuild reads them
         unset -f package $hooks
+        unset systemdunits
         name=$subname
         "$fn" >/dev/null 2>&1 || true
     fi
@@ -31,10 +33,11 @@ describe() {
     done
     jq -n --arg name "$name" --arg fn "$fn" --arg desc "${pkgdesc:-}" \
         --arg depends "${depends:-}" --arg category "${category:-}" \
-        --arg hooks "${defined[*]}" \
+        --arg hooks "${defined[*]}" --arg units "${systemdunits:-}" \
         '{ name: $name, function: $fn, description: $desc, category: $category,
            depends: ($depends | split("\\s+"; null) | map(select(. != ""))),
-           hooks: ($hooks | split(" ") | map(select(. != ""))) }'
+           hooks: ($hooks | split(" ") | map(select(. != ""))),
+           units: ($units | split("\\s+"; null) | map(select(. != ""))) }'
 }
 
 for dir in "$repo"/packages/*/; do

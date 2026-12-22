@@ -1,12 +1,12 @@
-# xovi, its extensions and QML patches, from reNix's catalogue (catalogue/)
-# or their own sources:
+# xovi and its extensions, from reNix's catalogue (catalogue/) or their own
+# sources; other extensions and QML patches come from Vellum's recipes
+# (remarkable.vellum.packages, modules/vellum):
 #
 #   remarkable.xovi.enable = true;                    # xovi, ~/xovi/start...
 #   remarkable.xovi.extensions.appload = { };         # from the catalogue
 #   remarkable.xovi.extensions.xochitl-helpers.src = inputs.xochitl-helpers;  # its source
 #   remarkable.xovi.extensions.other.package = <a package>;    # $out/other.so
-#   remarkable.xovi.patches = [ "bluetooth-settings" ]; # QML patches
-#   remarkable.xovi.tripletap.enable = true;          # power button x3 starts xovi
+#   remarkable.xovi.tripletap.enable = true;          # power button x3 starts xovi (Vellum's)
 #   remarkable.xovi.scripts.pre-start.foo = "${pkg}/bin/foo";  # start/stock hooks
 #
 # Extensions are linked into ~/xovi/extensions.d/<name>.so. reNix builds an
@@ -33,9 +33,7 @@ let
   fromCatalogue = lib.unique (
     lib.optionals cfg.enable [ "xovi" "xovi-scripts" ]
     ++ lib.attrNames (lib.filterAttrs (name: ext: ext.src == null && catalogue ? ${name}) enabled)
-    ++ lib.optional (has "appload") "qtfb-shim"
-    ++ cfg.patches
-    ++ lib.optional cfg.tripletap.enable "tripletap");
+    ++ lib.optional (has "appload") "qtfb-shim");
 
   # Files under ~, by path: the package file each is linked to
   files =
@@ -54,19 +52,9 @@ let
       "shims/qtfb-shim.so" = "${pkg "qtfb-shim"}/qtfb-shim.so";
       "shims/qtfb-shim-32bit.so" = "${pkg "qtfb-shim"}/qtfb-shim-32bit.so";
     }
-    // lib.listToAttrs (lib.concatMap (patch: map (file:
-      lib.nameValuePair "xovi/exthome/qt-resource-rebuilder/${file}" "${pkg patch}/${file}")
-      (pkg patch).passthru.renix.patches) cfg.patches)
     // lib.concatMapAttrs (phase: scripts: lib.mapAttrs' (name: script:
       lib.nameValuePair "xovi/scripts/${phase}/${name}.sh" "${script}") scripts) cfg.scripts
-    // lib.optionalAttrs cfg.tripletap.enable (lib.listToAttrs (map (file:
-      lib.nameValuePair "xovi-tripletap/${file}" "${pkg "tripletap"}/${file}") tripletapFiles)
-      // { "xovi-tripletap/config" = "${tripletapConfig}"; });
-  tripletapFiles = [
-    "main.sh" "enable.sh" "uninstall.sh" "version-switcher.sh" "init-version-switching.sh"
-    "prepare-new-version.sh" "disable-version-switching.sh" "press-and-hold.sh"
-    "migrate-to-config.sh" "config.default" "version.txt"
-  ];
+    // lib.optionalAttrs cfg.tripletap.enable { "xovi-tripletap/config" = "${tripletapConfig}"; };
   # tripletap's config (bash, sourced by main.sh): its settings
   tripletapConfig = pkgs.writeText "xovi-tripletap-config" (lib.concatStrings (lib.mapAttrsToList (name: value:
     "${name}=${if lib.isList value then "(${lib.concatMapStringsSep " " lib.escapeShellArg value})"
@@ -75,14 +63,15 @@ let
       else lib.escapeShellArg value}\n") cfg.tripletap.settings));
   extensionFiles = lib.filter (lib.hasPrefix "xovi/extensions.d/") (lib.attrNames files);
 
-  # What each catalogue package needs (passthru.renix.needs)
-  needs = name: (pkg name).passthru.renix.needs or [ ];
-  # The OS version a QML patch was written for
-  patchOs = name: (pkg name).passthru.renix.os or null;
 
   state = "$HOME/.local/state/renix";
 in
 {
+  imports = [
+    (lib.mkRemovedOptionModule [ "remarkable" "xovi" "patches" ]
+      "QML patches come from Vellum's recipes: list them in remarkable.vellum.packages")
+  ];
+
   options.remarkable.xovi = {
     enable = lib.mkEnableOption "xovi: ~/xovi/xovi.so, its scripts (start, stock, debug) and folders";
 
@@ -106,23 +95,12 @@ in
             type = lib.types.package;
             default =
               if config.src != null || catalogue ? ${name} then registry.${name}.package
-              else throw "remarkable.xovi.extensions.${name}: not in reNix's catalogue: set its src (or package)";
+              else throw "remarkable.xovi.extensions.${name}: not in reNix's catalogue: if Vellum packages it, add it to remarkable.vellum.packages; otherwise set its src (or package)";
             defaultText = lib.literalMD "reNix's build of src, or the catalogue's";
             description = "A package with the extension as $out/<name>.so";
           };
         };
       }));
-    };
-
-    patches = lib.mkOption {
-      type = lib.types.listOf (lib.types.enum (lib.attrNames catalogue));
-      default = [ ];
-      example = [ "bluetooth-settings" ];
-      description = ''
-        QML patches from the catalogue, for qt-resource-rebuilder, in
-        ~/xovi/exthome/qt-resource-rebuilder. Each was written for one OS
-        version: a switch warns on another.
-      '';
     };
 
     scripts = lib.mkOption {
@@ -144,8 +122,10 @@ in
 
     tripletap.enable = lib.mkEnableOption ''
       tripletap: pressing the power button three times runs ~/xovi/start.
-      Its boot unit is on the root filesystem: reNix's installer puts it
-      there (again after an OS update); a switch warns when it's missing'';
+      It's Vellum's package (remarkable.vellum.packages), with its config
+      from the settings below. Its boot unit is on the root filesystem:
+      reNix's installer puts it there (again after an OS update); a switch
+      warns when it's missing'';
     tripletap.settings = lib.mkOption {
       type = with lib.types; attrsOf (oneOf [ bool int str (listOf str) ]);
       default = { };
@@ -171,18 +151,6 @@ in
         [{
           assertion = enabled == { } || cfg.enable;
           message = "remarkable.xovi.extensions needs xovi: set remarkable.xovi.enable";
-        }]
-        ++ lib.concatMap (name: map (need: {
-          assertion = has need;
-          message = "${name} needs the xovi extension ${need}: add remarkable.xovi.extensions.${need}";
-        }) (needs name)) (lib.filter (name: catalogue ? ${name}) (lib.attrNames enabled ++ cfg.patches))
-        ++ map (patch: {
-          assertion = (pkg patch).passthru.renix ? patches;
-          message = "remarkable.xovi.patches: ${patch} isn't a QML patch";
-        }) cfg.patches
-        ++ [{
-          assertion = cfg.patches == [ ] || has "qt-resource-rebuilder";
-          message = "remarkable.xovi.patches need qt-resource-rebuilder: add remarkable.xovi.extensions.qt-resource-rebuilder";
         }
         {
           assertion = lib.all (scripts: scripts == { }) (lib.attrValues cfg.scripts) || cfg.enable;
@@ -236,16 +204,11 @@ in
         elif [ "$(cat "$seen")" != "$os" ]; then
           warnEcho "The OS is $os, but qt-resource-rebuilder's hashtab is from $(cat "$seen"): run ~/xovi/rebuild_hashtable (restarts xochitl)"
         fi
-        ${lib.concatMapStrings (patch: lib.optionalString (patchOs patch != null) ''
-          case "$os" in
-            ${patchOs patch}|${patchOs patch}.*) ;;
-            *) warnEcho "The QML patch ${patch} was written for OS ${patchOs patch}, and this is $os: it may not apply" ;;
-          esac
-        '') cfg.patches}
       '';
     })
 
     (lib.mkIf cfg.tripletap.enable {
+      remarkable.vellum.packages = [ "tripletap" ];
       remarkable.xovi.tripletap.settings = lib.mapAttrs (_: lib.mkDefault) {
         ENABLE_VERSION_SWITCHING = false;
         TRIGGER_ACTION = "start";
@@ -256,15 +219,6 @@ in
       };
       home.file."xovi-tripletap/config".onChange = ''
         if systemctl is-active -q xovi-tripletap; then run systemctl restart xovi-tripletap; fi
-      '';
-      # The boot unit, for reNix's installer to put on the root filesystem
-      home.file.".local/share/renix/boot-units/xovi-tripletap.service".source =
-        "${pkg "tripletap"}/xovi-tripletap.service";
-      home.activation.renixTripletapUnit = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-        if [ "$(md5sum < "${pkg "tripletap"}/xovi-tripletap.service")" != "$(md5sum < /etc/systemd/system/xovi-tripletap.service 2>/dev/null)" ] \
-          || [ ! -L /etc/systemd/system/multi-user.target.wants/xovi-tripletap.service ]; then
-          warnEcho "tripletap's boot unit is missing or out of date (after an OS update?): re-run reNix's installer"
-        fi
       '';
     })
   ];
