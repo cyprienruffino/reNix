@@ -284,8 +284,9 @@ let
     };
 
   # Every package and subpackage, by name
-  supported = lib.filterAttrs (_: info:
-    (!info.build || imageOf info != null) && (lib.elem "aarch64" info.arch || lib.elem "noarch" info.arch)) checked.packages;
+  supported = lib.filterAttrs (pkg: info:
+    (!info.build || (imageOf info != null && !(builds.leftOut ? ${pkg})))
+    && (lib.elem "aarch64" info.arch || lib.elem "noarch" info.arch)) checked.packages;
 in
 lib.concatMapAttrs (pkg: info:
   { ${info.main.name} = mkPackage pkg info info.main; }
