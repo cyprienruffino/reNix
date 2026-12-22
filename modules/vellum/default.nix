@@ -76,8 +76,13 @@ in
         fi
       }
       # The path a package had at the last switch, if any (empty otherwise:
-      # activation runs with errexit and pipefail, so no failing grep)
-      renixVellumOld() { if [ -f "${state}" ]; then awk -v n="$1" '$1 == n { print $2 }' "${state}"; fi; }
+      # activation runs with errexit and pipefail, so no failing grep, and
+      # its PATH has no awk)
+      renixVellumOld() {
+        if [ -f "${state}" ]; then
+          while read -r n p; do if [ "$n" = "$1" ]; then echo "$p"; fi; done < "${state}"
+        fi
+      }
       while read -r name path; do
         [ -n "$name" ] || continue
         old=$(renixVellumOld "$name")
