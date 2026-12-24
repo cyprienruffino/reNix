@@ -48,6 +48,14 @@ in
 
   yaft = { why = rM2; fetch = rM2-stuff "sha256-j0qc8kQULLZyi8zeF/DZrR2m/DeFDiIfg9+q7/HCI3o="; };
 
+  chessmarkable = {
+    why = "its manifest has the qtfb shim treat /dev/input/touchscreen0 as no device, but on the Paper Pro Move that is the pen's device, which the shim's rM1 emulation presents as the touchscreen: it found no touchscreen and stopped at start. Its manifest no longer says so (the shim's own default leaves the real touchscreen out). And " + crates;
+    fixup = ''
+      find "$o" -name external.manifest.json -exec sed -i '/"QTFB_SHIM_INPUT_PATH_NULL": "\/dev\/input\/touchscreen0",/d' {} +
+    '';
+    fetch = toltec.cargoVendor { hash = "sha256-2uf71EAQ9cB/zAQvMBfZdGZ0bj5mIgZJeACHFTxKuDA="; dir = "chessmarkable-0.8.1-1"; };
+  };
+
   # Downloads, pinned (the same files as Vellum's)
   pitwall = {
     why = goModules;
@@ -70,7 +78,6 @@ in
   tilem = { why = rM2; fetch = rM2-stuff "sha256-j0qc8kQULLZyi8zeF/DZrR2m/DeFDiIfg9+q7/HCI3o="; };
 
   bandwhich = { why = crates; fetch = toltec.cargoVendor { hash = "sha256-SedQ+SrSK7tHpJeTVZO00NCv0od5qfXNRpUdp6f32vc="; }; };
-  chessmarkable = { why = crates; fetch = toltec.cargoVendor { hash = "sha256-2uf71EAQ9cB/zAQvMBfZdGZ0bj5mIgZJeACHFTxKuDA="; dir = "chessmarkable-0.8.1-1"; }; };
   doomarkable = { why = crates; fetch = toltec.cargoVendor { hash = "sha256-MU8ANTkgfB+riEeAWg0ZgUa5BVtfWJ8uWKRsAIOmEc8="; }; };
   fourcolour = { why = crates; fetch = toltec.cargoVendor { hash = "sha256-y471d7IiS0NTgX52CcXZVtUlJGwWCxGmZMDRIaVmQso="; dir = "app/backend"; }; };
   retaskable = { why = crates; fetch = toltec.cargoVendor { hash = "sha256-a/QWs8YfXALo5Pkl5piKVHSRacu2xuwD2qXi1ZC5vXk="; dir = "reTaskable-1.0.5/app/backend"; }; };
