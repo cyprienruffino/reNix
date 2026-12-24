@@ -155,8 +155,10 @@ The catalogue is kept to that. Everything else that Vellum packages comes
 from Vellum's own recipes (next section): reNix doesn't take over
 maintaining packages that have maintainers.
 
-One exception, reNix's own: **rmfakecloud-installer**, an AppLoad app
-(`remarkable.rmfakecloud`) with rmfakecloud-proxy, built from its source.
+One exception, reNix's own:
+[rmfakecloud-installer](https://github.com/cyprienruffino/rmfakecloud-installer),
+an AppLoad app (`remarkable.rmfakecloud`) with rmfakecloud-proxy, built
+from its repo at a pinned commit.
 Syncing with rmfakecloud needs three changes outside `/home`: the proxy's
 service, `/etc/hosts` entries and a trusted CA. Upstream's installer, and
 Vellum's package of it, make them by unmounting `/etc` (`umount -R /etc`),

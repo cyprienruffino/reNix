@@ -123,7 +123,9 @@ remarkable.rmfakecloud = {
 };
 ```
 
-This installs the **rmfakecloud installer** AppLoad app, with
+This installs the
+[rmfakecloud installer](https://github.com/cyprienruffino/rmfakecloud-installer)
+AppLoad app, with
 [rmfakecloud-proxy](https://github.com/ddvk/rmfakecloud-proxy) and its
 config. A switch changes nothing else. Tapping the app's switch button
 sets up three things on the root filesystem, and restarts xochitl:

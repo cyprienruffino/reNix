@@ -6,7 +6,8 @@
 #     url = "https://rmfakecloud.example.com";
 #   };
 #
-# This installs the rmfakecloud-installer AppLoad app (catalogue/), with
+# This installs the rmfakecloud-installer AppLoad app
+# (https://github.com/cyprienruffino/rmfakecloud-installer), with
 # rmfakecloud-proxy, and the proxy's config. A switch never changes the
 # system: the app does, when you tap it, as it changes things outside /home
 # (a service, /etc/hosts entries, a trusted CA, on the root filesystem). It
