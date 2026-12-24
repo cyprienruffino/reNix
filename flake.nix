@@ -29,6 +29,10 @@
     # Vellum's packages, built from their VELBUILDs: legacyPackages.aarch64-linux.vellum.<name>
     legacyPackages.aarch64-linux.vellum = self.lib.vellumPackagesFor nixpkgs.legacyPackages.aarch64-linux;
 
+    # What reNix changes in Vellum's packages, and why (vellum/fixes.nix):
+    # nix eval github:cyprienruffino/reNix#vellumFixes
+    vellumFixes = self.lib.vellumFixesFor nixpkgs.legacyPackages.aarch64-linux;
+
     # nix run github:cyprienruffino/reNix#deploy -- --host root@TABLET
     apps = nixpkgs.lib.genAttrs pcSystems (system: {
       deploy = {

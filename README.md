@@ -147,6 +147,11 @@ Vellum's recipes: updating reNix updates them.
   build): netsurf and trmnl-remarkable. They install the same files, under
   the same names, and reNix keeps them up to date rather than Vellum: a
   switch warns when you use one.
+- **Some packages need a fix to build or run**, such as a font that a
+  newer OS removed (puzzles): reNix applies it, and a switch says so for
+  those whose files then differ from Vellum's. `vellum/fixes.nix` has them
+  all, each with why; `nix eval github:cyprienruffino/reNix#vellumFixes`
+  lists them.
 
 ### Files that were already there
 

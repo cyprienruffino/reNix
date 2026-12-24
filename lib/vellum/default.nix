@@ -27,8 +27,19 @@ let
     else pkgs.fetchurl { inherit (source) url sha512; name = lib.strings.sanitizeDerivationName source.name; };
 
   builds = import ../../vellum/toolchains { inherit lib pkgs qtPkgs toolchainFeatures; };
-  # reNix's own recipes, in place of Vellum's of the same name
-  recipes = import ../../vellum/recipes { inherit lib pkgs qtPkgs toolchainFeatures; };
+  # Each package's fixes (vellum/fixes.nix)
+  fixOf = pkg: builds.fixes.${pkg} or { };
+  # What a switch says of a package: those whose files differ from Vellum's
+  noticeOf = pkg: let f = fixOf pkg; in
+    if f ? fixup || f ? dropDepends || f.recipe or false then f.why else null;
+
+  # reNix's own recipes, in place of Vellum's of the same name: each one in
+  # vellum/fixes.nix, saying why
+  recipes = lib.mapAttrs (pkg: drv:
+    if !((fixOf pkg).recipe or false)
+    then throw "reNix: vellum/recipes/${pkg} has no entry with recipe = true in vellum/fixes.nix"
+    else drv // { passthru = drv.passthru // { vellum = drv.passthru.vellum // { fix = noticeOf pkg; }; }; })
+    (import ../../vellum/recipes { inherit lib pkgs qtPkgs toolchainFeatures; });
 
   # What a compiled package's derivations depend on first: nothing to build,
   # only toolchainFeatures to require, so that a machine without them stops
@@ -108,7 +119,7 @@ let
       '';
 
   # What a package's build would download, fetched by its pinned hash
-  fetchFor = pkg: info: let f = builds.fetches.${pkg} or null; in
+  fetchFor = pkg: info: let f = (fixOf pkg).fetch or null; in
     if f == null then null else pkgs.stdenvNoCC.mkDerivation {
       name = "${pkg}-${info.version}-r${info.release}-fetched";
       nativeBuildInputs = f.tools ++ [ pkgs.cacert ];
@@ -143,7 +154,7 @@ let
         # sets for the build machine (strip would be the PC's)
         unset CC CXX CPP AR AS LD NM OBJCOPY OBJDUMP RANLIB READELF SIZE STRINGS STRIP
       '' + prelude { inherit pkg info; out = "$NIX_BUILD_TOP/pkg"; } + ''
-        ${lib.optionalString (fetched != null) ((builds.fetches.${pkg}).use fetched)}
+        ${lib.optionalString (fetched != null) ((fixOf pkg).fetch.use fetched)}
         # build(), keeping the environment it leaves: vbuild strips with it
         # (the SDK it sourced last)
         ( build; export -p > "$NIX_BUILD_TOP/build.env" )
@@ -166,7 +177,7 @@ let
         ${lib.concatMapStrings (entry: ''
           (
             o="''$${outputNameOf info entry}"
-            ${packageStep pkg entry}
+            ${packageStep pkg entry}${lib.concatMapStrings (f: "\n" + f) (lib.filter (f: f != "") [ (image.fixup or "") ((fixOf pkg).fixup or "") ])}
           )
         '') ([ info.main ] ++ info.subpackages)}
       '');
@@ -245,7 +256,9 @@ let
 
   passthruFor = pkg: info: entry: {
     vellum = {
-      inherit pkg; inherit (entry) depends hooks;
+      inherit pkg; inherit (entry) hooks;
+      depends = lib.subtractLists ((fixOf pkg).dropDepends or [ ]) entry.depends;
+      fix = noticeOf pkg;
       # Built by reNix's CI (ci/package.nix)
       compiled = info.build;
       units = map baseNameOf (entry.units or [ ]);
@@ -291,7 +304,7 @@ let
   # Every package and subpackage, by name
   supported = lib.filterAttrs (pkg: info:
     !(recipes ? ${pkg})
-    && (!info.build || (imageOf info != null && !(builds.leftOut ? ${pkg})))
+    && (!info.build || (imageOf info != null && !((fixOf pkg).leftOut or false)))
     && (lib.elem "aarch64" info.arch || lib.elem "noarch" info.arch)) checked.packages;
 in
 lib.concatMapAttrs (pkg: info:

@@ -111,6 +111,18 @@ in
   # for nixpkgs-qt
   inherit cross crossQt;
 
+  # vellumFixesFor pkgs: what reNix changes in Vellum's packages, and why
+  # (vellum/fixes.nix), by package
+  vellumFixesFor = pkgs: lib.mapAttrs (_: f: {
+    inherit (f) why;
+    upstream = f.upstream or null;
+    changes = lib.attrNames (removeAttrs f [ "why" "upstream" ]);
+  }) (import ../vellum/toolchains {
+    inherit lib pkgs;
+    qtPkgs = inputs.nixpkgs-qt.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+    toolchainFeatures = [ "renix-toolchains" ];
+  }).fixes;
+
   # vellumPackagesFor pkgs: Vellum's packages and subpackages, by name,
   # built from their VELBUILDs (lib/vellum)
   vellumPackagesFor = pkgs: import ./vellum {

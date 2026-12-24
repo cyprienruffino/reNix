@@ -86,12 +86,32 @@ let
     buildOnly = [ bin sysroot cc cc.cc cc.bintools (lib.getDev cc.libc) target.linuxHeaders ] ++ dev ++ tools
       ++ lib.optional (apt ? qt6-base-dev) qtTools;
     inherit env;
+    # After each package step: the manifests preload the shims above
+    fixup = ''
+      find "$o" -name '*manifest.json' -exec sed -i 's|/home/root/shims/qtfb-shim|${qtfbShims}/lib/qtfb-shim|' {} +
+    '';
   };
 
   go = pkgs.buildPackages.go;
   # Rust for the tablet's side: on an x86_64 PC, the cross rustc, with the
   # target's standard library
   inherit (target.buildPackages) rustc cargo;
+
+  # AppLoad's qtfb shims, which apps' manifests preload, against nixpkgs'
+  # libraries as the apps are: the tablet's (~/shims) are built for its own,
+  # which Nix's loader doesn't search
+  qtfbShims = target.stdenv.mkDerivation {
+    pname = "qtfb-shims-nix";
+    version = "0.6.0";
+    src = pkgs.callPackage ../../catalogue/appload/source.nix { };
+    nativeBuildInputs = [ target.buildPackages.cmake ];
+    cmakeDir = "../shim";
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 qtfb-shim.so qtfb-shim-32bit.so -t $out/lib
+      runHook postInstall
+    '';
+  };
 
   okp = ps: ps.buildPythonPackage rec {
     pname = "okp";

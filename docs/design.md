@@ -98,6 +98,7 @@ reNix/
 │  └─ vellum/         remarkable.vellum.packages: Vellum's packages
 ├─ catalogue/         third-party software, built from its upstream sources
 ├─ vellum/            index.json, Vellum's recipes as data (import.sh),
+│  ├─ fixes.nix       what single packages need from reNix, and why
 │  ├─ toolchains/     the build environments of the packages that compile
 │  └─ recipes/        reNix's own recipes, for Vellum packages that can't
 │                     build from their VELBUILD
@@ -218,8 +219,11 @@ Nix, in `vellum/toolchains/`:
   GCC takes it (`-std=gnu17 -fpermissive`). Recipes that install their
   build tools with `apt-get` get a stand-in that installs nothing and
   fails, but for the packages the image already has: Qt's `rcc`
-  (qt6-base-dev), the tablet's Qt version, where Debian has it. The
-  packages may refer to the libraries, not to the compiler or headers.
+  (qt6-base-dev), the tablet's Qt version, where Debian has it. Apps'
+  manifests preload qtfb shims built against nixpkgs' libraries, as the
+  apps are: Nix's loader doesn't search the tablet's, which `~/shims`'
+  are built for. The packages may refer to the libraries, not to the
+  compiler or headers.
 - **The image's layout**: `build()` runs under bubblewrap in a fresh root,
   as in the container: `/home/root` and `/root` writable but not kept,
   `/bin/sh`, `/bin/bash`, `/usr/bin/env`, and the image's SDKs at
@@ -235,7 +239,7 @@ Nix, in `vellum/toolchains/`:
   (`kernel.apparmor_restrict_unprivileged_userns=0` lifts it; CI does).
 - **What builds download** (Zig packages, crates, Go modules...) is fetched
   beforehand in a fixed-output derivation, pinned by its hash in
-  `vellum/toolchains/default.nix`, then put where the build looks for it; the build
+  `vellum/fixes.nix`, then put where the build looks for it; the build
   itself has no network.
 - **One derivation per VELBUILD**: it runs `build()`, strips as vbuild
   does, then each package's and subpackage's `package()` into an output of
@@ -279,6 +283,14 @@ package, with the same metadata, so modules/vellum treats it as any other.
 They are exceptions, kept to the packages worth it: reNix maintains them,
 and a switch says so. CI builds and caches them as it does the compiled
 packages.
+
+`vellum/fixes.nix` lists every package reNix needs to do something for, by
+name, each with why (and where upstream tracks it): its pinned downloads,
+a step after its `package()` (puzzles' manifest gives it a font that OS
+3.28 removed), dependencies that no longer hold, an own recipe. A switch
+says so for the packages it installs whose files differ from Vellum's;
+`nix eval github:cyprienruffino/reNix#vellumFixes` lists them all.
+Changes to a whole image stay in the image.
 
 ### No builds during evaluation
 
