@@ -1,14 +1,17 @@
 # rmfakecloud-installer (https://github.com/cyprienruffino/rmfakecloud-installer):
 # the AppLoad app behind remarkable.rmfakecloud (modules/rmfakecloud), at a
-# pinned commit, built with its own package.nix
-{ callPackage, fetchFromGitHub, ... }:
+# pinned commit, built with its own package.nix. Fetched at evaluation time
+# (builtins.fetchTree, as a flake input is), not by a derivation: importing
+# its package.nix from a derivation's output would build during evaluation.
+{ callPackage, ... }:
 
 let
-  src = fetchFromGitHub {
+  src = builtins.fetchTree {
+    type = "github";
     owner = "cyprienruffino";
     repo = "rmfakecloud-installer";
-    rev = "2cd4f7fc52ce69c0dbf1ce3747700baf7e761049";
-    hash = "sha256-jGkgdSifauFnpYHkZ5FCmTbOERhu7WvsCgM0P72uZ3E=";
+    rev = "c2678703697a1974edb6eaec940d8caeec110db8";
+    narHash = "sha256-ijgzPtIw9t6H6NxvtB/G6P4f7GFviQcTR5NkLlebyN4=";
   };
 in
-callPackage "${src}/package.nix" { inherit src; }
+callPackage "${src}/package.nix" { src = src.outPath; }
