@@ -46,6 +46,8 @@ in
     dropDepends = [ "remarkable-os<3.28.0.172" ];
   };
 
+  yaft = { why = rM2; fetch = rM2-stuff "sha256-j0qc8kQULLZyi8zeF/DZrR2m/DeFDiIfg9+q7/HCI3o="; };
+
   # Downloads, pinned (the same files as Vellum's)
   pitwall = {
     why = goModules;
@@ -65,7 +67,6 @@ in
       dir = "vnsee-5b220964df149943a7a2e5033feab4a1eae9321d";
     };
   };
-  yaft = { why = rM2; fetch = rM2-stuff "sha256-j0qc8kQULLZyi8zeF/DZrR2m/DeFDiIfg9+q7/HCI3o="; };
   tilem = { why = rM2; fetch = rM2-stuff "sha256-j0qc8kQULLZyi8zeF/DZrR2m/DeFDiIfg9+q7/HCI3o="; };
 
   bandwhich = { why = crates; fetch = toltec.cargoVendor { hash = "sha256-SedQ+SrSK7tHpJeTVZO00NCv0od5qfXNRpUdp6f32vc="; }; };

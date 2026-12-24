@@ -27,6 +27,9 @@ let
     else pkgs.fetchurl { inherit (source) url sha512; name = lib.strings.sanitizeDerivationName source.name; };
 
   builds = import ../../vellum/toolchains { inherit lib pkgs qtPkgs toolchainFeatures; };
+  velbuildCopiesFromVellum = pkg:
+    builtins.match ".*cp -ar? /home/root/\\.vellum/.*" (builtins.readFile "${vellum}/packages/${pkg}/VELBUILD") != null;
+
   # Each package's fixes (vellum/fixes.nix)
   fixOf = pkg: builds.fixes.${pkg} or { };
   # What a switch says of a package: those whose files differ from Vellum's
@@ -241,7 +244,11 @@ let
         else
           : > "$meta/dirs"
         fi
-        cp ${vellum}/packages/${pkg}/VELBUILD "$meta/VELBUILD"
+        cp ${vellum}/packages/${pkg}/VELBUILD "$meta/VELBUILD"${lib.optionalString (velbuildCopiesFromVellum pkg) ''
+
+        # Its hooks' copies from ~/.vellum into the system (cp -a): of the
+        # files, not of the links into the store that reNix puts there
+        sed -i 's|cp -a\(r\?\) /home/root/\.vellum/|cp -a\1L /home/root/.vellum/|g' "$meta/VELBUILD"''}
         ${lib.concatMapStrings (hook: ''
           cat > "$meta/hooks/${hook}" <<HOOK
         #!/bin/bash

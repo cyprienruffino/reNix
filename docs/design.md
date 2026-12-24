@@ -176,7 +176,10 @@ upstream's files and copies them under `/home/root`.
   package's systemd units (`systemdunits`) go in its output too.
 - `modules/vellum` links the selected packages' files into `/home/root` and
   runs their hooks as Vellum does (install, upgrade, removal, from the
-  previous generation's paths). Dependencies come along.
+  previous generation's paths), with the tablet's tools first on PATH.
+  Their files in `~/.vellum` are links into the store, so a hook's copy of
+  them into the system (`cp -a`) copies the file (`cp -aL`): a link would
+  break once its generation is collected. Dependencies come along.
 - Nothing is installed twice. Vellum's packages of what the catalogue
   provides (xovi, xovi-extensions for xovi's scripts, AppLoad,
   qt-resource-rebuilder) are refused by name: a package that depends on
