@@ -11,12 +11,12 @@
 # - dropDepends: dependencies that no longer hold;
 # - recipe: reNix builds the package from its own recipe
 #   (vellum/recipes/<name>), in place of the VELBUILD;
-# - leftOut: the package can't build here (a reason, in why).
+# - leftOut: reNix leaves the package out (the reason, in why).
 #
 # A switch says so for a package whose files differ from Vellum's (fixup,
 # dropDepends, recipe): `nix eval github:cyprienruffino/reNix#vellumFixes`
 # lists them all.
-{ lib, pkgs, toltec, fetchers, zig }:
+{ lib, pkgs, toltec, fetchers }:
 
 let
   inherit (fetchers) gitCheckout rM2-stuff;
@@ -75,25 +75,15 @@ in
   fourcolour = { why = crates; fetch = toltec.cargoVendor { hash = "sha256-y471d7IiS0NTgX52CcXZVtUlJGwWCxGmZMDRIaVmQso="; dir = "app/backend"; }; };
   retaskable = { why = crates; fetch = toltec.cargoVendor { hash = "sha256-a/QWs8YfXALo5Pkl5piKVHSRacu2xuwD2qXi1ZC5vXk="; dir = "reTaskable-1.0.5/app/backend"; }; };
   saver-remarkable = { why = crates; fetch = toltec.cargoVendor { hash = "sha256-vkeXCKZM5RsYzKhC/FDl3WKUkpG8PrE08gCiFDYvtBw="; }; };
-  qtfblight = { why = crates; fetch = toltec.cargoVendor { hash = "sha256-mtZbrP7TlpfihZCtEfKPok6Vu2+ZLhAQNDXvq0NnycQ="; }; };
 
+  # Left out
   oxide = {
-    why = "libghostty-vt's Zig packages, which its build downloads, pinned in Zig's package cache";
-    fetch = {
-      hash = "sha256-FPOkuXek06a1q04ojk7gsXe4eOV9e+oWQ5RfbS/Cvtk=";
-      tools = [ zig ];
-      fetch = ''
-        cd shared/libghostty-vt/src
-        export ZIG_GLOBAL_CACHE_DIR=$TMPDIR/zig-cache
-        zig build --fetch=all
-        mkdir -p $out
-        cp -r $ZIG_GLOBAL_CACHE_DIR/p $out/p
-      '';
-      use = fetched: ''
-        export ZIG_GLOBAL_CACHE_DIR=$TMPDIR/zig-cache
-        mkdir -p $ZIG_GLOBAL_CACHE_DIR
-        ln -s ${fetched}/p $ZIG_GLOBAL_CACHE_DIR/p
-      '';
-    };
+    leftOut = true;
+    why = "reNix doesn't support Oxide: it replaces reMarkable's interface, and its launcherctl conflicts with tripletap";
   };
+  qtfblight = {
+    leftOut = true;
+    why = "it needs Oxide's display server (oxide-display), which reNix doesn't support";
+  };
+
 }

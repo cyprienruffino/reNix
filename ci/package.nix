@@ -21,7 +21,7 @@ let
     else if kind == "xovi" then { ${name} = { inherit src; recipe = reNix.lib.xoviRecipe name src; }; }
     else if kind == "flake" then (builtins.getFlake source).renixPackages
     else throw "ci/package.nix: unknown kind ${kind}";
-  # And for reNix itself, Vellum's packages that compile (oxide...): built
+  # And for reNix itself, Vellum's packages that compile (tun...): built
   # once here, not on the tablets. One derivation builds all of a VELBUILD's
   # packages.
   vellum = if kind == "flake" then (builtins.getFlake source).legacyPackages.aarch64-linux.vellum or { } else { };

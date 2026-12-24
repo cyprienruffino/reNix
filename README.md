@@ -133,10 +133,10 @@ Vellum's recipes: updating reNix updates them.
 - **OS versions**: a switch warns when the OS is outside a package's range.
 - **Packages that compile code** build in a Nix version of the environment
   Vellum builds them in, and reNix's CI caches them, so tablets download
-  them: [oxide](https://oxide.eeems.codes), tun, the xovi extensions
+  them: tun, the xovi extensions
   fix-ebook-links, fix-ligature-text, ebook-fit-to-height and
   highlight-reflow (with reMarkable's SDK), keyd, netevent, zerotier-one,
-  pitwall, bandwhich, chessmarkable, doomarkable, qtfblight, fourcolour,
+  pitwall, bandwhich, chessmarkable, doomarkable, fourcolour,
   retaskable, saver-remarkable and puzzles (with nixpkgs' compilers, Rust
   and Python, in place of toltec's: they run on Nix's libraries),
   remarkdown, tilem, vnsee-qtfb and yaft (with reMarkable's SDK). Other

@@ -13,7 +13,6 @@
 
 let
   codexSdk = pkgs.callPackage ./codex-sdk.nix { inherit toolchainFeatures; };
-  zig_0_17 = pkgs.callPackage ./zig.nix { inherit toolchainFeatures; };
   toltec = import ./toltec.nix { inherit lib pkgs qtPkgs; };
 
   # eeems/remarkable-toolchain's base (Eeems/images): Ubuntu with
@@ -33,14 +32,6 @@ let
 in
 {
   images = {
-    # oxide's own (its toolchain/Containerfile): reMarkable's SDK, Zig and
-    # clang-format
-    "ghcr.io/eeems-org/oxide-toolchain:5.8.203-rmpp" = {
-      sdks = [ ferrari5 ];
-      tools = [ zig_0_17 pkgs.clang-tools ];
-      env = { ZIG_TARGET = "aarch64-linux-gnu"; ENVIRONMENT_SETUP = ferrari5.setup; };
-    };
-
     # xovi extensions (fix-ebook-links...), tun's kernel module
     "eeems/remarkable-toolchain:5.8.203-aarch64" = arm64Toolchain "5.8.203";
     "eeems/remarkable-toolchain:6.0.112-aarch64" = arm64Toolchain "6.0.112";
@@ -70,6 +61,5 @@ in
   fixes = import ../fixes.nix {
     inherit lib pkgs toltec;
     fetchers = import ./fetchers.nix { inherit lib pkgs; };
-    zig = zig_0_17;
   };
 }

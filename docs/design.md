@@ -196,8 +196,8 @@ upstream's files and copies them under `/home/root`.
 #### Packages that compile
 
 Vellum's `build()` runs in a container image (vbuild): reMarkable's SDK
-(eeems/remarkable-toolchain), toltec's images (Rust, Go, Python), or a
-package's own (oxide's). reNix rebuilds those images' environments with
+(eeems/remarkable-toolchain) or toltec's images (Rust, Go, Python). reNix
+rebuilds those images' environments with
 Nix, in `vellum/toolchains/`:
 
 - **The SDKs** (`vellum/toolchains/codex-sdk.nix`) are reMarkable's public
@@ -230,17 +230,17 @@ Nix, in `vellum/toolchains/`:
 - **The image's layout**: `build()` runs under bubblewrap in a fresh root,
   as in the container: `/home/root` and `/root` writable but not kept,
   `/bin/sh`, `/bin/bash`, `/usr/bin/env`, and the image's SDKs at
-  `/opt/codex/<device>/<version>`: one in oxide's image, the three arm64
-  tablets' side by side in eeems/remarkable-toolchain's `-aarch64` ones
+  `/opt/codex/<device>/<version>`: the three arm64 tablets' side by side
+  in eeems/remarkable-toolchain's `-aarch64` ones, the Paper Pro's in its
+  `-rmpp` one
   (`build()` sources the one it wants). Stripping uses the environment
   `build()` leaves, as vbuild does; the build tools Nix's environment sets
   for the build machine (`CC`, `STRIP`...) are unset first, as the image
   has none.
-  Some builds write to `/home/root` (oxide installs Zig's build output
-  there before installing it in its tree). It needs unprivileged user
+  It needs unprivileged user
   namespaces, which Ubuntu restricts by default
   (`kernel.apparmor_restrict_unprivileged_userns=0` lifts it; CI does).
-- **What builds download** (Zig packages, crates, Go modules...) is fetched
+- **What builds download** (crates, Go modules, git checkouts...) is fetched
   beforehand in a fixed-output derivation, pinned by its hash in
   `vellum/fixes.nix`, then put where the build looks for it; the build
   itself has no network.
@@ -256,15 +256,12 @@ Nix, in `vellum/toolchains/`:
   a tablet that misses the cache stops at once instead of downloading SDKs
   or compilers to build them.
 
-So far: oxide (3.4, 16 packages), whose programs match Vellum's published
-build (same files, same libraries and RUNPATH, same sizes, differing in a
-few dozen bytes each: the build ID and a few embedded values); tun (the
-TUN kernel module for each arm64 tablet), and the xovi extensions built
-with the SDK alone (fix-ebook-links, fix-ligature-text,
+So far: tun (the TUN kernel module for each arm64 tablet), and the xovi
+extensions built with the SDK alone (fix-ebook-links, fix-ligature-text,
 ebook-fit-to-height, highlight-reflow); on toltec's images, keyd,
 netevent, zerotier-one, pitwall (whose Go modules are pinned as a vendor
 folder), and the Rust ones, whose crates are too: bandwhich,
-chessmarkable, doomarkable, qtfblight, and fourcolour, retaskable and
+chessmarkable, doomarkable, and fourcolour, retaskable and
 saver-remarkable (with `rcc`); and puzzles, on toltec's Python image, whose
 Python has okp, the one package a recipe pip-installs (pip finds it there).
 The Paper Pro's 5.6.75 SDK, which reMarkable only published for x86_64
@@ -272,10 +269,12 @@ hosts, is replaced by 5.8.203's, the oldest for arm64 ones, for remarkdown,
 tilem, vnsee-qtfb and yaft (the same files, the same sizes). What their
 recipes download (git checkouts in `prepare()`, which doesn't run, Go
 modules, the archives CMake fetches) is fetched beforehand by its pinned
-hash, and what they install with `apt-get` (Go, xxd) is nixpkgs'. A
-package whose image isn't in `vellum/toolchains/` is left out, and so are
-recipes that install tools or download during `build()` in ways reNix
-doesn't provide, unless reNix has its own recipe.
+hash, and what they install with `apt-get` (Go, xxd) is nixpkgs'. Oxide
+isn't supported: it replaces reMarkable's interface, and its launcherctl
+conflicts with tripletap (qtfblight, which needs its display server, goes
+with it). A package whose image isn't in `vellum/toolchains/` is left out,
+and so are recipes that install tools or download during `build()` in ways
+reNix doesn't provide, unless reNix has its own recipe.
 
 reNix's own recipes (`vellum/recipes/`) stand in for such packages, under
 Vellum's name: netsurf (nixpkgs' image libraries, and NetSurf's libraries
