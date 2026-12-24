@@ -3,7 +3,8 @@
 #   remarkable.vellum.packages = [ "rm-shot" "ghostbuster" ];
 #
 # Their dependencies that are Vellum packages too come along. What reNix
-# provides itself (xovi and its scripts, AppLoad, qt-resource-rebuilder) is
+# provides itself (xovi and its scripts, AppLoad, qt-resource-rebuilder,
+# rmfakecloud-proxy) is
 # never taken from Vellum: a package that needs it gets reNix's, which must
 # be enabled where it's configured (remarkable.xovi...). Nothing is placed
 # twice: a switch refuses Vellum's packages of what reNix provides,
@@ -32,6 +33,8 @@ let
     xovi-extensions = { package = "xovi-scripts"; enable = "remarkable.xovi.enable = true"; };
     appload = { package = "appload"; enable = "remarkable.xovi.extensions.appload = { }"; };
     qt-resource-rebuilder = { package = "qt-resource-rebuilder"; enable = "remarkable.xovi.extensions.qt-resource-rebuilder = { }"; };
+    # Vellum's ships rmfakecloud-proxy's own installer, which unmounts /etc
+    rmfakecloud-proxy = { package = "rmfakecloud-installer"; enable = "remarkable.rmfakecloud = { enable = true; url = ...; }"; };
   };
 
   dependsOf = name: available.${name}.passthru.vellum.depends;

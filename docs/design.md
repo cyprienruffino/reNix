@@ -95,6 +95,7 @@ reNix/
 │  ├─ packages/       remarkable.packages: what reNix builds
 │  ├─ appload/        remarkable.appload.apps.<app>
 │  ├─ xovi/           remarkable.xovi: xovi, extensions, scripts, tripletap
+│  ├─ rmfakecloud/    remarkable.rmfakecloud: the rmfakecloud installer app
 │  └─ vellum/         remarkable.vellum.packages: Vellum's packages
 ├─ catalogue/         third-party software, built from its upstream sources
 ├─ vellum/            index.json, Vellum's recipes as data (import.sh),
@@ -153,6 +154,21 @@ release's, and the scripts are identical to upstream's files.
 The catalogue is kept to that. Everything else that Vellum packages comes
 from Vellum's own recipes (next section): reNix doesn't take over
 maintaining packages that have maintainers.
+
+One exception, reNix's own: **rmfakecloud-installer**, an AppLoad app
+(`remarkable.rmfakecloud`) with rmfakecloud-proxy, built from its source.
+Syncing with rmfakecloud needs three changes outside `/home`: the proxy's
+service, `/etc/hosts` entries and a trusted CA. Upstream's installer, and
+Vellum's package of it, make them by unmounting `/etc` (`umount -R /etc`),
+which also unmounts what's mounted inside it: dropbear's host keys and
+xovi's drop-in. A switch never writes the root filesystem, so the app makes
+the changes instead, when tapped, through a bind mount of `/` as the
+installer does (and through the overlay, to apply them at once). It also
+sets each cloud's sign-in (xochitl.conf's tokens, `user-auth/`) and sync
+state (the documents' `.tree`) aside while the other is in use: a cloud
+then never syncs against the other's tree, where everything it lacks would
+look deleted. The app's backend hands switching to `systemd-run`, since it
+restarts xochitl, which closes the app.
 
 ### Vellum packages
 
@@ -390,7 +406,8 @@ Requirements:
 - **After an OS update:** `/nix`, its unit and Vellum packages' units
   (tripletap's...) are gone.
   Re-running the installer over SSH restores them; it's idempotent and finds
-  the store in place. A switch flags what an update makes stale and
+  the store in place. The rmfakecloud installer app's changes are gone
+  too: tapping Set up in it restores them. A switch flags what an update makes stale and
   doesn't fix by itself, since that restarts xochitl: qt-resource-rebuilder's
   hashtab, and QML patches written for another OS version.
 

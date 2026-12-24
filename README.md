@@ -10,7 +10,9 @@ Declare everything you add to your tablet in one configuration: AppLoad
 apps, xovi and its extensions, QML patches, command-line tools, and their
 settings. Switch to it from the tablet or from a PC, and roll back to an
 earlier generation. reMarkable's own system is left alone: reNix lives in
-`/home`, and survives reboots and OS updates.
+`/home`, and survives reboots and OS updates. (The one exception is the
+[rmfakecloud](#rmfakecloud) app, which changes system files when you tap
+it.)
 
 - **AppLoad apps**, built from their sources.
 - **xovi and AppLoad**, built from their upstream sources.
@@ -108,6 +110,38 @@ reNix never runs it for you, and never starts xovi at boot: an extension
 broken by an OS update can't lock you out. A switch also warns about what
 needs doing by hand, such as rebuilding qt-resource-rebuilder's hashtab
 after an OS update (`~/xovi/rebuild_hashtable`).
+
+### rmfakecloud
+
+To sync with your own [rmfakecloud](https://github.com/ddvk/rmfakecloud)
+server instead of reMarkable's cloud:
+
+```nix
+remarkable.rmfakecloud = {
+  enable = true;
+  url = "https://rmfakecloud.example.com";   # the server's STORAGE_URL
+};
+```
+
+This installs the **rmfakecloud installer** AppLoad app, with
+[rmfakecloud-proxy](https://github.com/ddvk/rmfakecloud-proxy) and its
+config. A switch changes nothing else. Tapping the app's switch button
+sets up three things on the root filesystem, and restarts xochitl:
+
+- the proxy, a service started at boot;
+- `/etc/hosts` entries that send reMarkable's cloud addresses to it;
+- a CA that signed the proxy's certificate, generated on the tablet and
+  added to the trusted ones.
+
+Then sign in from Settings, under Account, with a code from rmfakecloud's
+web UI. On OS 3.29, rmfakecloud 0.0.34 and earlier can't serve an account
+with no documents yet ("Invalid generation value '0'"): upload one through
+its web UI first. The app switches back to reMarkable's cloud the same way, removing
+the three. Each cloud's sign-in and sync state are set aside while you use
+the other, so switching back doesn't need a new sign-in, and neither cloud
+sees the other's changes as deletions. An OS update removes the three:
+open the app and tap Set up again. `~/xovi/exthome/appload/rmfakecloud-installer/backend/rmfakecloud-installer`
+does the same over SSH (`status`, `on`, `off`).
 
 ### Vellum packages
 

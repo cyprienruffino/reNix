@@ -1,0 +1,8 @@
+{
+    "id": "rmfakecloud-installer",
+    "name": "rmfakecloud installer",
+    "entry": "/ui/main.qml",
+    "loadsBackend": true,
+    "canHaveMultipleFrontends": false,
+    "supportsScaling": true
+}
