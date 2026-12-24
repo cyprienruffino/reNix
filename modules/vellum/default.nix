@@ -177,7 +177,9 @@ in
       renixVellumHook() { # path hook
         if [ -x "$1/share/renix/vellum/hooks/$2" ]; then
           noteEcho "Vellum: $2 for $(basename "$1")"
-          run env VELLUM_PURGE=0 "$1/share/renix/vellum/hooks/$2" || warnEcho "Vellum: $2 failed for $1"
+          # With the tablet's tools first, as Vellum runs them (mount,
+          # systemctl...): activation's PATH has only its own
+          run env VELLUM_PURGE=0 PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH" "$1/share/renix/vellum/hooks/$2" || warnEcho "Vellum: $2 failed for $1"
         fi
       }
       # The path a package had at the last switch, if any (empty otherwise:
