@@ -3,7 +3,7 @@
 Nix and [home-manager](https://github.com/nix-community/home-manager) for
 the reMarkable Paper Pro and Paper Pro Move.
 
-In early dev. Don't use it over [Vellum](https://github.com/vellum-dev/vellum)
+Pet project. Don't use it over [Vellum](https://github.com/vellum-dev/vellum)
 and [ReManager](https://remanager.io/) unless you have a very good reason to do so.
 
 Declare everything you add to your tablet in one configuration: AppLoad
