@@ -10,9 +10,9 @@ Declare everything you add to your tablet in one configuration: AppLoad
 apps, xovi and its extensions, QML patches, command-line tools, and their
 settings. Switch to it from the tablet or from a PC, and roll back to an
 earlier generation. reMarkable's own system is left alone: reNix lives in
-`/home`, and survives reboots and OS updates. (The one exception is the
-[rmfakecloud](#rmfakecloud) app, which changes system files when you tap
-it.)
+`/home`, and survives reboots and OS updates. (The exceptions are two
+apps, [rmfakecloud](#rmfakecloud) and [Linux settings](#linux-settings),
+which change system files when you tap them.)
 
 - **AppLoad apps**, built from their sources.
 - **xovi and AppLoad**, built from their upstream sources.
@@ -110,6 +110,23 @@ reNix never runs it for you, and never starts xovi at boot: an extension
 broken by an OS update can't lock you out. A switch also warns about what
 needs doing by hand, such as rebuilding qt-resource-rebuilder's hashtab
 after an OS update (`~/xovi/rebuild_hashtable`).
+
+### Linux settings
+
+The tablet's system runs on UTC, so a clock in the quick settings, or an SSH
+session, shows the time in UTC. To set its time zone and keyboard layout:
+
+```nix
+remarkable.linuxSettings.enable = true;
+```
+
+This installs the
+[Linux settings](https://github.com/cyprienruffino/linux-settings) AppLoad
+app. A switch changes nothing else. In the app, the time zone applies at
+once: it's `/etc/localtime` on the root filesystem, which the app writes
+when you tap. An OS update resets it, and the app then offers to set it
+again. The keyboard layout is xochitl's, for keyboards plugged in or paired
+and the Type Folio, among the nine layouts xochitl has.
 
 ### rmfakecloud
 

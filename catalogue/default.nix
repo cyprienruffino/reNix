@@ -1,7 +1,8 @@
 # reNix's catalogue: what reNix itself is built on (xovi and its scripts,
 # AppLoad and its shims, qt-resource-rebuilder), built from upstream
-# sources, and the rmfakecloud installer app (modules/rmfakecloud),
-# as remarkable.packages entries. Everything else comes from
+# sources, and two apps of reNix's modules: the rmfakecloud installer
+# (modules/rmfakecloud) and linux-settings (modules/linux-settings), as
+# remarkable.packages entries. Everything else comes from
 # Vellum's recipes (modules/vellum). reNix's CI builds and caches them
 # (renixPackages in flake.nix).
 {
@@ -11,4 +12,5 @@
   qtfb-shim.recipe = ./qtfb-shim/package.nix;
   qt-resource-rebuilder.recipe = ./qt-resource-rebuilder/package.nix;
   rmfakecloud-installer.recipe = ./rmfakecloud-installer/package.nix;
+  linux-settings.recipe = ./linux-settings/package.nix;
 }
