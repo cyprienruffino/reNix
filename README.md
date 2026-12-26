@@ -128,6 +128,21 @@ when you tap. An OS update resets it, and the app then offers to set it
 again. The keyboard layout is xochitl's, for keyboards plugged in or paired
 and the Type Folio, among the nine layouts xochitl has.
 
+Either can come from the configuration instead, and the app then can't
+change it:
+
+```nix
+remarkable.localeSettings = {
+  enable = true;
+  timezone = "Europe/Paris";
+  keyboardLayout = "fr_FR";   # en_US, en_UK, fr_FR, de_DE, it_IT, es_ES,
+                              # no_DK, no_NO, no_SV, or auto
+};
+```
+
+A switch sets the keyboard layout. It only warns while the time zone isn't
+the configuration's, and the app sets it when you tap Set.
+
 ### rmfakecloud
 
 To sync with your own [rmfakecloud](https://github.com/ddvk/rmfakecloud)
