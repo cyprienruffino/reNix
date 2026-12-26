@@ -97,6 +97,7 @@ reNix/
 │  ├─ xovi/           remarkable.xovi: xovi, extensions, scripts, tripletap
 │  ├─ rmfakecloud/    remarkable.rmfakecloud: the rmfakecloud installer app
 │  ├─ locale-settings/ remarkable.localeSettings: the time zone and keyboard app
+│  ├─ sync-anything/  remarkable.syncAnything: files synced through the cloud
 │  └─ vellum/         remarkable.vellum.packages: Vellum's packages
 ├─ catalogue/         third-party software, built from its upstream sources
 ├─ vellum/            index.json, Vellum's recipes as data (import.sh),
@@ -156,11 +157,14 @@ The catalogue is kept to that. Everything else that Vellum packages comes
 from Vellum's own recipes (next section): reNix doesn't take over
 maintaining packages that have maintainers.
 
-Two exceptions, reNix's own:
+Three exceptions, reNix's own:
 [rmfakecloud-installer](https://github.com/cyprienruffino/rmfakecloud-installer),
-an AppLoad app (`remarkable.rmfakecloud`) with rmfakecloud-proxy, and
+an AppLoad app (`remarkable.rmfakecloud`) with rmfakecloud-proxy,
 [locale-settings](https://github.com/cyprienruffino/locale-settings)
-(`remarkable.localeSettings`), each built from its repo at a pinned commit.
+(`remarkable.localeSettings`), and
+[remarkable-sync-anything](https://github.com/cyprienruffino/remarkable-sync-anything)
+(`remarkable.syncAnything`), a xovi extension and an AppLoad app, each
+built from its repo at a pinned commit.
 Syncing with rmfakecloud needs three changes outside `/home`: the proxy's
 service, `/etc/hosts` entries and a trusted CA. Upstream's installer, and
 Vellum's package of it, make them by unmounting `/etc` (`umount -R /etc`),

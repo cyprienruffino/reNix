@@ -143,6 +143,28 @@ remarkable.localeSettings = {
 A switch sets the keyboard layout. It only warns while the time zone isn't
 the configuration's, and the app sets it when you tap Set.
 
+### Syncing files between tablets
+
+To sync app data, or any file, between your tablets through reMarkable's
+own cloud:
+
+```nix
+remarkable.syncAnything = {
+  enable = true;
+  paths = [ ".local/share/score/scores" ];   # relative to /home/root
+};
+```
+
+This installs
+[remarkable-sync-anything](https://github.com/cyprienruffino/remarkable-sync-anything):
+a xovi extension that wraps each file in a PDF document xochitl syncs, and
+hides those documents from the library, and an AppLoad app that shows
+what's synced, conflicts and a trash. Declare the paths on each tablet
+that should have them. It syncs while xovi runs; after the switch that
+installs it, run `~/xovi/start`. Its README lists what not to sync, and its
+caveats: the documents show in reMarkable's other apps, and an OS update
+can stop it until it's updated.
+
 ### rmfakecloud
 
 To sync with your own [rmfakecloud](https://github.com/ddvk/rmfakecloud)
