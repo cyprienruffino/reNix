@@ -96,7 +96,7 @@ reNix/
 │  ├─ appload/        remarkable.appload.apps.<app>
 │  ├─ xovi/           remarkable.xovi: xovi, extensions, scripts, tripletap
 │  ├─ rmfakecloud/    remarkable.rmfakecloud: the rmfakecloud installer app
-│  ├─ linux-settings/ remarkable.linuxSettings: the time zone and keyboard app
+│  ├─ locale-settings/ remarkable.localeSettings: the time zone and keyboard app
 │  └─ vellum/         remarkable.vellum.packages: Vellum's packages
 ├─ catalogue/         third-party software, built from its upstream sources
 ├─ vellum/            index.json, Vellum's recipes as data (import.sh),
@@ -159,8 +159,8 @@ maintaining packages that have maintainers.
 Two exceptions, reNix's own:
 [rmfakecloud-installer](https://github.com/cyprienruffino/rmfakecloud-installer),
 an AppLoad app (`remarkable.rmfakecloud`) with rmfakecloud-proxy, and
-[linux-settings](https://github.com/cyprienruffino/linux-settings)
-(`remarkable.linuxSettings`), each built from its repo at a pinned commit.
+[locale-settings](https://github.com/cyprienruffino/locale-settings)
+(`remarkable.localeSettings`), each built from its repo at a pinned commit.
 Syncing with rmfakecloud needs three changes outside `/home`: the proxy's
 service, `/etc/hosts` entries and a trusted CA. Upstream's installer, and
 Vellum's package of it, make them by unmounting `/etc` (`umount -R /etc`),
@@ -174,7 +174,7 @@ then never syncs against the other's tree, where everything it lacks would
 look deleted. The app's backend hands switching to `systemd-run`, since it
 restarts xochitl, which closes the app.
 
-linux-settings sets the time zone, `/etc/localtime`, the same way: on the
+locale-settings sets the time zone, `/etc/localtime`, the same way: on the
 root filesystem through a bind mount of `/`, when tapped, and in the
 overlay with `timedatectl`. Its keyboard layout is xochitl's `InputLocale`
 setting, in `/home`.
@@ -416,7 +416,7 @@ Requirements:
   (tripletap's...) are gone.
   Re-running the installer over SSH restores them; it's idempotent and finds
   the store in place. The rmfakecloud installer app's changes are gone
-  too: tapping Set up in it restores them. So is linux-settings' time
+  too: tapping Set up in it restores them. So is locale-settings' time
   zone, which the app offers to set again. A switch flags what an update makes stale and
   doesn't fix by itself, since that restarts xochitl: qt-resource-rebuilder's
   hashtab, and QML patches written for another OS version.
