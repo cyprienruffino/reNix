@@ -11,8 +11,8 @@ let
     type = "github";
     owner = "cyprienruffino";
     repo = "remarkable-sync-anything";
-    rev = "300fd6495f85634f851b57ca2c8bd6f13c2392de";
-    narHash = "sha256-5BZdnhBwaf6kgFU//iyHT8asPWaftQ7HeDoIZrXKMog=";
+    rev = "3b87acb3915a40a5d37a832a1fa22c68a7bcc239";
+    narHash = "sha256-HhvduDksfk96Xfvjs6L9V1O2iXK5yBDXQxDfc6vIR8I=";
   };
 in
 callPackage "${src}/package.nix" { src = src.outPath; }
