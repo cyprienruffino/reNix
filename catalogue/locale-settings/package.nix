@@ -10,8 +10,8 @@ let
     type = "github";
     owner = "cyprienruffino";
     repo = "locale-settings";
-    rev = "c56d297e0cb8fedc66285601f21f300d6d6e0ba6";
-    narHash = "sha256-AzoPmvF+v1NxoSD0dnOjP6Iiy2fi5t9cDvRhVVYgyRg=";
+    rev = "dbb1b7729da1283c2983a54e237ec0f48ac9d916";
+    narHash = "sha256-pWa1CyECZES2lFiCJpYxwpGww+H00AT2dnW41QlfI8I=";
   };
 in
 callPackage "${src}/package.nix" { src = src.outPath; }

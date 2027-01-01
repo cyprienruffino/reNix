@@ -10,8 +10,8 @@ let
     type = "github";
     owner = "cyprienruffino";
     repo = "rmfakecloud-installer";
-    rev = "c2678703697a1974edb6eaec940d8caeec110db8";
-    narHash = "sha256-ijgzPtIw9t6H6NxvtB/G6P4f7GFviQcTR5NkLlebyN4=";
+    rev = "9f7cbca28ee7f9fff4f63f24ad830f38180ad07e";
+    narHash = "sha256-gxYiBfrydo5vmcjc1soHOi5Ov5owcNhUfBh/xDXrXtQ=";
   };
 in
 callPackage "${src}/package.nix" { src = src.outPath; }
